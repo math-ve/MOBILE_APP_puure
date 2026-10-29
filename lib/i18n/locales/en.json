@@ -32,7 +32,12 @@
     "version": "Version",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "deleteAccount": "Delete my account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "We'll pass your request to our team, who will delete your app account and its data (filters, preferences; history anonymised) within 30 days and confirm by email. Your orders and subscriptions are not affected: to stop a subscription, cancel it from My Space.",
+    "deleteConfirm": "Send the request",
+    "deleteSent": "Request sent. We'll confirm the deletion by email."
   },
   "tabs": {
     "home": "Home",

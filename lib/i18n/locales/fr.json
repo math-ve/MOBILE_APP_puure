@@ -32,7 +32,12 @@
     "version": "Version",
     "privacyPolicy": "Politique de confidentialité",
     "termsOfService": "Conditions d'utilisation",
-    "signOut": "Se déconnecter"
+    "signOut": "Se déconnecter",
+    "deleteAccount": "Supprimer mon compte",
+    "deleteTitle": "Supprimer votre compte ?",
+    "deleteBody": "Nous transmettons votre demande à notre équipe, qui supprimera votre compte de l'app et ses données (filtres, préférences ; historique anonymisé) sous 30 jours et vous le confirmera par e-mail. Vos commandes et abonnements ne sont pas concernés : pour arrêter un abonnement, résiliez-le depuis Mon Espace.",
+    "deleteConfirm": "Envoyer la demande",
+    "deleteSent": "Demande envoyée. Nous vous confirmons la suppression par e-mail."
   },
   "tabs": {
     "home": "Accueil",

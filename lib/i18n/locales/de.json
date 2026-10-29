@@ -32,7 +32,12 @@
     "version": "Version",
     "privacyPolicy": "Datenschutzerklärung",
     "termsOfService": "Nutzungsbedingungen",
-    "signOut": "Abmelden"
+    "signOut": "Abmelden",
+    "deleteAccount": "Mein Konto löschen",
+    "deleteTitle": "Konto löschen?",
+    "deleteBody": "Wir leiten Ihre Anfrage an unser Team weiter. Es löscht Ihr App-Konto und seine Daten (Filter, Einstellungen; Verlauf anonymisiert) innerhalb von 30 Tagen und bestätigt dies per E-Mail. Ihre Bestellungen und Abos sind nicht betroffen: Um ein Abo zu beenden, kündigen Sie es unter Mein Bereich.",
+    "deleteConfirm": "Anfrage senden",
+    "deleteSent": "Anfrage gesendet. Wir bestätigen die Löschung per E-Mail."
   },
   "tabs": {
     "home": "Start",

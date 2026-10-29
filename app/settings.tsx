@@ -7,6 +7,10 @@ import { FlowScreen } from '../components/ds/Flow'
 import RadioRow from '../components/ds/RadioRow'
 import PillButton from '../components/ds/PillButton'
 import { FieldLabel, GroupCard } from '../components/ds/Field'
+import Sheet from '../components/ds/Sheet'
+import { sendSupportTicket } from '../lib/support'
+import { useToast } from '../hooks/useToast'
+import { ds } from '../lib/theme'
 import { supabase } from '../lib/supabase'
 import * as analytics from '../lib/analytics'
 import { resetFilterSync } from '../lib/filterSync'
@@ -51,6 +55,29 @@ export default function SettingsScreen() {
     await useDeviceLanguage(persist)
     setManual(false)
     analytics.track('language_changed', { mode: 'auto' })
+  }
+
+  // Suppression du compte : demande transmise au support (Zendesk), traitée à la main.
+  const { showToast } = useToast()
+  const [deleteSheet, setDeleteSheet] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const requestDeletion = async () => {
+    setDeleting(true)
+    try {
+      await sendSupportTicket({
+        group: 'Other',
+        category: 'other__other',
+        message: "Demande de suppression du compte de l'app mobile.",
+        context: { 'Demande': "Supprimer le compte de l'app et ses données (filtres, préférences, historique). Ne concerne pas les commandes ni les abonnements Shopify." },
+        source: 'settings_delete_account',
+      })
+      setDeleteSheet(false)
+      showToast(t('settings:deleteSent'), 'success')
+    } catch {
+      showToast(t('care:errors.generic'), 'error')
+    } finally {
+      setDeleting(false)
+    }
   }
 
   const handleSignOut = async () => {
@@ -101,6 +128,19 @@ export default function SettingsScreen() {
       </View>
 
       <PillButton variant="secondary" label={t('settings:signOut')} onPress={handleSignOut} />
+      <PillButton variant="quiet" labelColor={ds.red} label={t('settings:deleteAccount')} onPress={() => setDeleteSheet(true)} />
+
+      {deleteSheet && (
+        <Sheet
+          title={t('settings:deleteTitle')}
+          message={t('settings:deleteBody')}
+          onClose={() => setDeleteSheet(false)}
+          footer={<>
+            <PillButton variant="destructive" label={t('settings:deleteConfirm')} loading={deleting} onPress={requestDeletion} />
+            <PillButton variant="quiet" label={t('common:cancel')} onPress={() => setDeleteSheet(false)} />
+          </>}
+        />
+      )}
     </FlowScreen>
   )
 }
