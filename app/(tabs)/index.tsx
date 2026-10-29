@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from 'react'
 import {
-  FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions,
+  Animated, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions,
 } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
+import * as Haptics from 'expo-haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import Svg, { Circle, Path } from 'react-native-svg'
@@ -11,6 +12,7 @@ import { AlertBanner } from '../../components/ds/Flow'
 import PillButton from '../../components/ds/PillButton'
 import Sheet from '../../components/ds/Sheet'
 import DotGauge, { AMBER } from '../../components/water/DotGauge'
+import FilterSwitcher from '../../components/water/FilterSwitcher'
 import { TAB_BAR_SPACE } from '../../components/ui/TabBar'
 import { supabase } from '../../lib/supabase'
 import { ds, typography } from '../../lib/theme'
@@ -21,7 +23,7 @@ import {
 } from '../../lib/water'
 
 // « Mon eau » (maquettes P04, P05, P32) : la cartouche de chaque filtre, le
-// conseil de remplacement, les systèmes Puure et l'abonnement.
+// conseil de remplacement ; dès 2 filtres, un sélecteur au-dessus du pager.
 
 type SheetKind = 'replace' | 'options' | 'delete' | null
 
@@ -40,6 +42,7 @@ export default function WaterScreen() {
   const [sheet, setSheet] = useState<SheetKind>(null)
   const [busy, setBusy] = useState(false)
   const pager = useRef<FlatList>(null)
+  const scrollX = useRef(new Animated.Value(0)).current
 
   const load = useCallback(async () => {
     try {
@@ -74,6 +77,13 @@ export default function WaterScreen() {
   const activeSub = subs.find((s) => s.status === 'active') ?? subs[0] ?? null
   const months = Math.max(1, Math.round((timer?.expected_duration_days ?? current?.cartridge_lifespan_days ?? 90) / 30))
   const pageWidth = width - 40
+
+  const goToPage = (index: number, scroll: boolean) => {
+    if (index === page) return
+    Haptics.selectionAsync().catch(() => {})
+    setPage(index)
+    if (scroll) pager.current?.scrollToOffset({ offset: index * pageWidth, animated: true })
+  }
 
   const run = async (fn: () => Promise<void>, message: string) => {
     setBusy(true)
@@ -165,23 +175,34 @@ export default function WaterScreen() {
           </View>
         ) : (
           <>
-            <View style={{ paddingTop: 12 }}>
-              <FlatList
+            <View style={{ paddingTop: 12, gap: 24 }}>
+              {filters.length > 1 && (
+                <FilterSwitcher
+                  items={filters.map((f) => ({
+                    id: f.id,
+                    label: f.product_name,
+                    warn: !!f.timer && !f.timer.paused_at && daysLeft(f.timer) <= SOON_DAYS,
+                  }))}
+                  selected={page}
+                  scrollX={scrollX}
+                  pageWidth={pageWidth}
+                  onSelect={(i) => goToPage(i, true)}
+                />
+              )}
+              <Animated.FlatList
                 ref={pager}
                 data={filters}
                 keyExtractor={(f) => f.id}
                 renderItem={renderFilter}
                 horizontal
                 pagingEnabled
+                decelerationRate="fast"
                 showsHorizontalScrollIndicator={false}
                 scrollEnabled={filters.length > 1}
-                onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / pageWidth))}
+                scrollEventThrottle={16}
+                onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: true })}
+                onMomentumScrollEnd={(e) => goToPage(Math.round(e.nativeEvent.contentOffset.x / pageWidth), false)}
               />
-              {filters.length > 1 && (
-                <View style={styles.dots} accessibilityLabel={t('water:pager', { index: page + 1, total: filters.length })}>
-                  {filters.map((f, i) => <View key={f.id} style={[styles.pageDot, i === page && styles.pageDotOn]} />)}
-                </View>
-              )}
             </View>
 
             {soon ? (
@@ -285,7 +306,7 @@ export default function WaterScreen() {
                 variant="destructive"
                 label={t('water:delete.cta')}
                 loading={busy}
-                onPress={() => run(async () => { await deleteFilter(current); setPage(0) }, t('water:delete.done'))}
+                onPress={() => run(async () => { await deleteFilter(current); setPage(0); pager.current?.scrollToOffset({ offset: 0, animated: false }) }, t('water:delete.done'))}
                 style={{ flex: 1 }}
               />
             </View>
@@ -320,10 +341,6 @@ const styles = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', gap: 6 },
   statLabel: { fontFamily: typography.fontFamily.semiBold, fontSize: 12, letterSpacing: 0.96, color: ds.muted },
   statValue: { fontFamily: typography.fontFamily.medium, fontSize: 17, color: ds.ink },
-
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 16 },
-  pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: ds.line },
-  pageDotOn: { backgroundColor: ds.blue, width: 16 },
 
   replaceBtn: { minHeight: 50 },
   adviceCard: {
