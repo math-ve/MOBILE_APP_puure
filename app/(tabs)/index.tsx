@@ -41,6 +41,8 @@ export default function WaterScreen() {
   const [page, setPage] = useState(0)
   const [sheet, setSheet] = useState<SheetKind>(null)
   const [busy, setBusy] = useState(false)
+  // Relance le remplissage des jauges à chaque arrivée sur l'écran.
+  const [gaugeKey, setGaugeKey] = useState(0)
   const pager = useRef<FlatList>(null)
   const scrollX = useRef(new Animated.Value(0)).current
 
@@ -62,7 +64,7 @@ export default function WaterScreen() {
     }
   }, [])
 
-  useFocusEffect(useCallback(() => { load() }, [load]))
+  useFocusEffect(useCallback(() => { setGaugeKey((k) => k + 1); load() }, [load]))
 
   const onRefresh = async () => {
     setRefreshing(true)
@@ -133,6 +135,7 @@ export default function WaterScreen() {
           remaining={100 - u}
           caption={t('water:remaining')}
           warning={warn}
+          playKey={gaugeKey}
           accessibilityLabel={t('water:gaugeA11y', { percent: 100 - u })}
         />
 
@@ -199,6 +202,7 @@ export default function WaterScreen() {
                 data={filters}
                 keyExtractor={(f) => f.id}
                 renderItem={renderFilter}
+                extraData={gaugeKey}
                 horizontal
                 pagingEnabled
                 decelerationRate="fast"
