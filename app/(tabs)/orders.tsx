@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Animated, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import AppHeader from '../../components/ds/AppHeader'
 import { AlertBanner } from '../../components/ds/Flow'
 import Glyph from '../../components/ds/Glyph'
+import { Bone, SkeletonGroup } from '../../components/ds/Skeleton'
 import PlanCard from '../../components/subscription/PlanCard'
 import { TAB_BAR_SPACE } from '../../components/ui/TabBar'
 import { supabase } from '../../lib/supabase'
@@ -15,7 +16,8 @@ import { formatCurrency, formatDateShort } from '../../lib/i18n/format'
 import { ds, typography } from '../../lib/theme'
 import { useToast } from '../../hooks/useToast'
 
-// « Commandes » (maquette P10) : l'abonnement en haut, les commandes dessous.
+// « Mon Espace » (maquette P10) : l'abonnement en haut, les commandes dessous.
+// Squelettes au premier chargement, puis le contenu apparaît en fondu.
 
 const SUPABASE_URL = 'https://vwlqdrrlggolgdssdwoh.supabase.co'
 const SHOP_URL = 'https://puurefilters.com'
@@ -28,6 +30,11 @@ export default function OrdersScreen() {
   const [subs, setSubs] = useState<any[]>([])
   const [loaded, setLoaded] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const reveal = useRef(new Animated.Value(0)).current
+
+  useEffect(() => {
+    if (loaded) Animated.timing(reveal, { toValue: 1, duration: 280, useNativeDriver: true }).start()
+  }, [loaded, reveal])
 
   const loadCache = useCallback(async () => {
     try {
@@ -95,9 +102,15 @@ export default function OrdersScreen() {
       <View style={{ paddingTop: 12, alignItems: 'center' }}>
         <Text style={styles.h1} accessibilityRole="header">{t('water:planSection')}</Text>
       </View>
-      {subs.length > 0 ? (
-        subs.map((s) => <PlanCard key={s.appstle_subscription_id} sub={s} onPress={() => openSub(s)} />)
-      ) : loaded ? (
+      {!loaded ? (
+        <PlanCardSkeleton />
+      ) : subs.length > 0 ? (
+        subs.map((s) => (
+          <Animated.View key={s.appstle_subscription_id} style={{ opacity: reveal }}>
+            <PlanCard sub={s} onPress={() => openSub(s)} />
+          </Animated.View>
+        ))
+      ) : (
         <View style={[styles.card, { alignItems: 'center', gap: 6 }]}>
           <Text style={styles.cardTitle}>{t('subscription:noActiveSub')}</Text>
           <Text style={[styles.meta, { textAlign: 'center' }]}>{t('subscription:noActiveSubText')}</Text>
@@ -105,13 +118,15 @@ export default function OrdersScreen() {
             <Text style={styles.link}>{t('subscription:seeOurSubs')}</Text>
           </Pressable>
         </View>
-      ) : null}
+      )}
 
       <View style={styles.sectionHead}>
         <Text style={styles.h1} accessibilityRole="header">{t('orders:myOrders')}</Text>
       </View>
 
-      {loaded && orders.length === 0 ? (
+      {!loaded ? (
+        <OrdersSkeleton />
+      ) : orders.length === 0 ? (
         <View style={[styles.card, { alignItems: 'center', gap: 6 }]}>
           <Text style={styles.cardTitle}>{t('orders:emptyTitle')}</Text>
           <Text style={[styles.meta, { textAlign: 'center' }]}>{t('orders:emptySub')}</Text>
@@ -120,7 +135,7 @@ export default function OrdersScreen() {
         orders.map((o) => {
           const status = orderStatus(o)
           return (
-            <View key={o.id} style={styles.card}>
+            <Animated.View key={o.id} style={[styles.card, { opacity: reveal }]}>
               <View style={styles.orderRow}>
                 <Image source={orderImage(o)} style={styles.thumb} />
                 <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -142,11 +157,53 @@ export default function OrdersScreen() {
                   <Glyph name="chevron" size={18} color={ds.blue} />
                 </Pressable>
               ) : null}
-            </View>
+            </Animated.View>
           )
         })
       )}
     </ScrollView>
+  )
+}
+
+// ─── Chargement : mêmes gabarits que PlanCard et les cartes commande ───
+
+function PlanCardSkeleton() {
+  return (
+    <SkeletonGroup style={styles.card}>
+      <View style={styles.orderRow}>
+        <Bone w={56} h={56} r={14} />
+        <View style={{ flex: 1, gap: 8 }}>
+          <Bone w="70%" h={15} />
+          <Bone w="45%" h={13} />
+        </View>
+      </View>
+      <View style={[styles.trackRow, { paddingTop: 16 }]}>
+        <Bone w={120} h={14} />
+        <Bone w={90} h={14} />
+      </View>
+    </SkeletonGroup>
+  )
+}
+
+function OrdersSkeleton() {
+  return (
+    <SkeletonGroup style={{ gap: 18 }}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={styles.card}>
+          <View style={styles.orderRow}>
+            <Bone w={56} h={56} r={14} />
+            <View style={{ flex: 1, gap: 8 }}>
+              <Bone w={i === 1 ? '55%' : '68%'} h={15} />
+              <Bone w="40%" h={13} />
+            </View>
+            <View style={{ alignItems: 'flex-end', gap: 8 }}>
+              <Bone w={52} h={15} />
+              <Bone w={64} h={12} />
+            </View>
+          </View>
+        </View>
+      ))}
+    </SkeletonGroup>
   )
 }
 
