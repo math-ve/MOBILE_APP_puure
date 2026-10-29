@@ -200,7 +200,7 @@ export default function WaterScreen() {
                 showsHorizontalScrollIndicator={false}
                 scrollEnabled={filters.length > 1}
                 scrollEventThrottle={16}
-                onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: true })}
+                onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], { useNativeDriver: false })}
                 onMomentumScrollEnd={(e) => goToPage(Math.round(e.nativeEvent.contentOffset.x / pageWidth), false)}
               />
             </View>
