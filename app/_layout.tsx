@@ -17,6 +17,7 @@ import { subscriptionApi } from '../lib/subscriptionApi'
 import { ToastProvider } from '../hooks/useToast'
 import { initI18n, hasManualLanguage, getDeviceLanguage, i18n } from '../lib/i18n'
 import * as analytics from '../lib/analytics'
+import { applyUpdateAtLaunch, watchUpdates } from '../lib/appUpdates'
 
 const SUPABASE_URL = 'https://vwlqdrrlggolgdssdwoh.supabase.co'
 const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3bHFkcnJsZ2dvbGdkc3Nkd29oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2ODkyNjIsImV4cCI6MjA5NTI2NTI2Mn0.859w5rLfcdZWG_vhk0tQM0cqcwRluIFlHjLIsM3Sr5o'
@@ -119,6 +120,8 @@ export default function RootLayout() {
     InstrumentSans_700Bold,
   })
   const [i18nReady, setI18nReady] = useState(false)
+  // Mise à jour à distance appliquée avant le premier affichage si elle arrive à temps.
+  const [updateChecked, setUpdateChecked] = useState(false)
   const pathname = usePathname()
 
   useEffect(() => {
@@ -127,11 +130,13 @@ export default function RootLayout() {
 
   useEffect(() => {
     initI18n().then(() => setI18nReady(true))
+    applyUpdateAtLaunch().finally(() => setUpdateChecked(true))
+    return watchUpdates()
   }, [])
 
   useEffect(() => {
-    if (fontsLoaded && i18nReady) SplashScreen.hideAsync()
-  }, [fontsLoaded, i18nReady])
+    if (fontsLoaded && i18nReady && updateChecked) SplashScreen.hideAsync()
+  }, [fontsLoaded, i18nReady, updateChecked])
 
   useEffect(() => {
     // Setup notifications : channel Android + badge à zéro à chaque ouverture
