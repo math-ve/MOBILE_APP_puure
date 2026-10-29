@@ -48,6 +48,8 @@ export default function FilterSyncScreen() {
   const fade = useRef(new Animated.Value(1)).current
 
   useEffect(() => { loadWater().then((w) => setNames((w?.filters ?? []).map((f) => f.product_name))) }, [])
+  // Sortie par le geste retour (Android, balayage iOS) : comme « Plus tard », sinon l'accueil rouvre l'écran.
+  useEffect(() => () => postponeProposals(), [])
 
   const step = steps[index]
   useEffect(() => { if (!step) router.back() }, [step])

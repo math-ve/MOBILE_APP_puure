@@ -40,7 +40,7 @@ export default function Sheet({ title, subtitle, message, note, onClose, childre
   }, [])
 
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Animated.View style={[styles.backdrop, { opacity: fade }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common:close')} accessibilityRole="button" />
       </Animated.View>

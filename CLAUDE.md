@@ -64,7 +64,7 @@ RLS activé sur toutes les tables.
 - `sync-orders` notifie "Commande expédiée" sur transition de statut → fulfilled
 - App : channel Android "default", badge remis à 0 à l'ouverture, tap sur notif → router.push(data.screen), push_token nettoyé au signOut, centre de notifications dans la cloche du dashboard (notification_logs + AsyncStorage notifications_last_seen)
 - iOS : clé APNs configurée (notifications reçues sur TestFlight depuis l'admin)
-- ⚠️ Restant : credentials FCM Android (google-services.json + EAS) à configurer avant une sortie Play Store
+- Android : google-services.json commité, clé FCM V1 chargée dans EAS (compte de service firebase-adminsdk, fichier local ignoré par git). Keystore géré par EAS. Envoi Play : `eas.json` submit → piste internal en brouillon, clé de compte de service Google Play à charger dans EAS (absente au 29/10/2026)
 
 ## Analytics (stats admin)
 - `lib/analytics.ts` : `track(name, props)`, `trackScreen`, `identify`/`reset`, `trackNotificationOpened` — événements bufferisés dans `analytics_events` (RLS : l'utilisateur n'écrit que les siens), JS uniquement (OTA possible)

@@ -5,6 +5,7 @@ import * as Linking from 'expo-linking'
 import * as Notifications from 'expo-notifications'
 import * as Device from 'expo-device'
 import * as SplashScreen from 'expo-splash-screen'
+import { StatusBar } from 'expo-status-bar'
 import {
   useFonts,
   InstrumentSans_400Regular,
@@ -205,6 +206,7 @@ export default function RootLayout() {
 
   return (
     <ToastProvider>
+      <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />

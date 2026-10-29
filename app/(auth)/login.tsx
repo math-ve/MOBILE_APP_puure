@@ -3,6 +3,7 @@ import {
   View, Text, TextInput, Pressable, StyleSheet, Platform, Animated, Easing, Keyboard, Dimensions,
 } from 'react-native'
 import { VideoView, useVideoPlayer } from 'expo-video'
+import { StatusBar } from 'expo-status-bar'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path, Rect } from 'react-native-svg'
@@ -159,6 +160,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.root}>
+      <StatusBar style="light" />
       {step !== 'otp' && (
         <>
           <VideoView player={player} style={StyleSheet.absoluteFillObject} contentFit="cover" nativeControls={false} />
