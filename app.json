@@ -70,6 +70,30 @@
           "cameraPermission": "Puure uses the camera so you can send our team a picture of your tap.",
           "microphonePermission": false
         }
+      ],
+      [
+        "@react-native-community/datetimepicker",
+        {
+          "android": {
+            "datePicker": {
+              "colorAccent": {
+                "light": "#2764FF"
+              },
+              "colorControlActivated": {
+                "light": "#2764FF"
+              },
+              "colorControlHighlight": {
+                "light": "#EAF0FF"
+              },
+              "textColorPrimary": {
+                "light": "#18191B"
+              },
+              "windowBackground": {
+                "light": "#FFFFFF"
+              }
+            }
+          }
+        }
       ]
     ],
     "experiments": {

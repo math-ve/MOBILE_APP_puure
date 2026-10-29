@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useRef } from 'react'
 import {
-  Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
+  Animated, Easing, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -44,7 +44,7 @@ export default function Sheet({ title, subtitle, message, note, onClose, childre
       <Animated.View style={[styles.backdrop, { opacity: fade }]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('common:close')} accessibilityRole="button" />
       </Animated.View>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.anchor} pointerEvents="box-none">
+      <KeyboardAvoidingView behavior="padding" style={styles.anchor} pointerEvents="box-none">
         <Animated.View
           accessibilityViewIsModal
           style={[styles.sheet, { paddingBottom: insets.bottom + 24, transform: [{ translateY: slide }] }]}

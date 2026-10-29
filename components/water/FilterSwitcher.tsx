@@ -51,7 +51,8 @@ export default function FilterSwitcher({ items, selected, scrollX, pageWidth, on
     : values[0]
 
   const measureChip = (id: string) => (e: { nativeEvent: { layout: { width: number } } }) => {
-    const w = Math.ceil(e.nativeEvent.layout.width)
+    // +2 : Android arrondit la largeur du texte au rendu et couperait le nom (« Kitch… »).
+    const w = Math.ceil(e.nativeEvent.layout.width) + 2
     setNatural((m) => (m[id] === w ? m : { ...m, [id]: w }))
   }
 

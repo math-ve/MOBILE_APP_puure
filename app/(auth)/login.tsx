@@ -3,7 +3,6 @@ import {
   View, Text, TextInput, Pressable, StyleSheet, Platform, Animated, Easing, Keyboard, Dimensions,
 } from 'react-native'
 import { VideoView, useVideoPlayer } from 'expo-video'
-import { StatusBar } from 'expo-status-bar'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path, Rect } from 'react-native-svg'
@@ -32,25 +31,33 @@ const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsI
 const KEYBOARD_GAP = 12
 
 /**
- * Décalage vertical du bloc du bas, qui suit le clavier iOS image par image :
- * même durée et courbe proche de celle du clavier, animée côté natif (pas de
- * nouvelle mise en page). Sur Android, la fenêtre se redimensionne déjà.
+ * Décalage vertical du bloc du bas, qui suit le clavier image par image (animé
+ * côté natif, sans nouvelle mise en page). iOS : même durée et courbe proche du
+ * clavier. Android (bord à bord, la fenêtre n'est plus redimensionnée) : on
+ * suit l'ouverture et la fermeture du clavier.
  */
 function useKeyboardLift(bottomPadding: number) {
   const lift = useRef(new Animated.Value(0)).current
   useEffect(() => {
-    if (Platform.OS !== 'ios') return
-    const sub = Keyboard.addListener('keyboardWillChangeFrame', (e) => {
-      const keyboardHeight = Math.max(0, Dimensions.get('screen').height - e.endCoordinates.screenY)
+    const move = (keyboardHeight: number, duration: number) => {
       const to = keyboardHeight > 0 ? -(keyboardHeight - bottomPadding + KEYBOARD_GAP) : 0
       Animated.timing(lift, {
         toValue: Math.min(0, to),
-        duration: e.duration || 250,
+        duration,
         easing: Easing.bezier(0.38, 0.7, 0.125, 1),
         useNativeDriver: true,
       }).start()
-    })
-    return () => sub.remove()
+    }
+    if (Platform.OS === 'ios') {
+      const sub = Keyboard.addListener('keyboardWillChangeFrame', (e) => {
+        move(Math.max(0, Dimensions.get('screen').height - e.endCoordinates.screenY), e.duration || 250)
+      })
+      return () => sub.remove()
+    }
+    // Haut du clavier mesuré depuis le bas de l'écran (sa hauteur seule ignore la barre de navigation).
+    const show = Keyboard.addListener('keyboardDidShow', (e) => move(Math.max(e.endCoordinates.height, Dimensions.get('screen').height - e.endCoordinates.screenY), 200))
+    const hide = Keyboard.addListener('keyboardDidHide', () => move(0, 200))
+    return () => { show.remove(); hide.remove() }
   }, [bottomPadding, lift])
   return lift
 }
@@ -160,7 +167,6 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar style="light" />
       {step !== 'otp' && (
         <>
           <VideoView player={player} style={StyleSheet.absoluteFillObject} contentFit="cover" nativeControls={false} />
