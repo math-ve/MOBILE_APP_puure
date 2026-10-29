@@ -88,6 +88,15 @@ RLS activé sur toutes les tables.
 - Photo : `expo-image-picker` (build ≥ 1.0.2) chargé via `lib/photoPicker.ts` seulement s'il est présent → le JS reste compatible OTA avec 1.0.0 / 1.0.1
 - Tickets support : `lib/support.ts` (worker Cloudflare → Zendesk), photo = lien signé 30 jours
 
+## Filtres créés depuis les abonnements
+- Table `subscription_product_map` (variant_id + system → cartouches par envoi) : remplie depuis le catalogue Shopify/Appstle, lignes `needs_review` à valider ; à compléter quand un nouveau produit d'abonnement est créé (sinon pas de proposition)
+- Durée de vie = fréquence du contrat ÷ (cartouches par envoi × quantité), calculée côté serveur (`supabase/functions/subscription-api/filters.ts`)
+- Actions `subscription-api` : filters-check (propositions + filtres d'abonnements résiliés, après resynchro), filters-setup, filters-dismiss (`filter_sync_dismissals`), filters-orphan (delete / keep = délier)
+- `filters.source = subscription` + `subscription_contract_id` / `subscription_variant_id` → pastille « ABO » ; une ligne déjà liée (même filtre supprimé) n'est plus proposée
+- App : vérification à l'arrivée sur « Mon eau » (`lib/filterSync.ts`, 10 min), écran `app/filter-sync.tsx` (un filtre par écran, date de la dernière cartouche pré-remplie = dernière commande + 4 j), feuille « abonnement résilié » sur l'accueil
+- Migrations : `20261029090000_subscription_product_map.sql`, `20261029100000_filters_from_subscriptions.sql`
+- Déploiement des fonctions : la CLI locale n'a pas les droits (403) → passer par le MCP Supabase (deploy_edge_function, fichiers `subscription-api/*` + `_shared/*`)
+
 ## Email
 - Domaine vérifié: noreply.puurefilters.com
 - From: noreply@noreply.puurefilters.com

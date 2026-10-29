@@ -9,6 +9,7 @@ import PillButton from '../components/ds/PillButton'
 import { FieldLabel, GroupCard } from '../components/ds/Field'
 import { supabase } from '../lib/supabase'
 import * as analytics from '../lib/analytics'
+import { resetFilterSync } from '../lib/filterSync'
 import {
   SUPPORTED_LANGUAGES,
   type Language,
@@ -58,6 +59,7 @@ export default function SettingsScreen() {
     analytics.track('sign_out')
     await analytics.reset()
     await supabase.auth.signOut()
+    resetFilterSync()
     router.replace('/(auth)/login')
   }
 

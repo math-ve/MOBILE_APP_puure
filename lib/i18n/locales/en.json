@@ -783,6 +783,38 @@
       "save": "Save filter",
       "nameRequired": "Give your filter a name.",
       "done": "Filter added"
+    },
+    "sync": {
+      "header": "Your Puure filters",
+      "step": "Filter {{index}} of {{total}}",
+      "intro": "Based on your subscription, here is a filter to track in the app.",
+      "subscription": "Subscription",
+      "delivery": "Delivery",
+      "deliveryValue_one": "{{count}} cartridge · {{frequency}}",
+      "deliveryValue_other": "{{count}} cartridges · {{frequency}}",
+      "lifespan": "One cartridge lasts",
+      "lifespanMonths_one": "about 1 month",
+      "lifespanMonths_other": "about {{count}} months",
+      "lifespanWeeks_other": "about {{count}} weeks",
+      "question": "When did you put in your last cartridge?",
+      "hint": "Estimated from your last delivery. Change it if needed.",
+      "confirm": "Confirm",
+      "notOwned": "I don't have this filter",
+      "later": "Later",
+      "added": "Filter added",
+      "names": {
+        "robinet": "Tap filter",
+        "douche": "Shower filter",
+        "sous-evier": "Under-sink filter"
+      },
+      "abo": "SUB",
+      "aboA11y": "Linked to your subscription",
+      "orphanTitle": "Subscription cancelled",
+      "orphanBody": "The subscription linked to “{{name}}” has been cancelled. Do you want to remove this filter from the app?",
+      "orphanDelete": "Remove the filter",
+      "orphanKeep": "Keep the filter",
+      "orphanDeleted": "Filter removed",
+      "orphanKept": "Filter kept"
     }
   },
   "trackingDs": {

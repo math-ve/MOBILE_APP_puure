@@ -12,6 +12,8 @@ export type WaterFilter = {
   filter_type: FilterType | 'autre'
   location_label: string | null
   cartridge_lifespan_days: number | null
+  /** subscription = créé depuis un abonnement (pastille « ABO »). */
+  source?: 'manual' | 'subscription'
   created_at: string
   timer: CartridgeTimer | null
 }

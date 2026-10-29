@@ -15,6 +15,7 @@ import {
   appstle, fetchBillingAttempts, getShopifyCustomerId, paymentFailureFrom,
   syncUserSubscriptions, userOwnsContract,
 } from "../_shared/appstle.ts";
+import { checkFilters, dismissFilter, resolveOrphan, setupFilter } from "./filters.ts";
 
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -61,6 +62,16 @@ Deno.serve(async (req) => {
     if (action === "sync") {
       const result = await syncUserSubscriptions(supabase, user.id);
       return json({ success: true, synced: result.synced });
+    }
+
+    // Filtres à créer depuis les abonnements / liés à un abonnement résilié.
+    if (action === "filters-check") {
+      await resync(user.id);
+      return json(await checkFilters(supabase, user.id));
+    }
+    if (action === "filters-orphan") {
+      const r = await resolveOrphan(supabase, user.id, body);
+      return json(r.body, r.status);
     }
 
     const contractId = String(body.contractId ?? "");
@@ -121,6 +132,14 @@ Deno.serve(async (req) => {
       }
       case "cancel": return await cancel(user.id, contractId, body);
       case "payment-link": return await paymentLink(contractId);
+      case "filters-setup": {
+        const r = await setupFilter(supabase, user.id, contractId, body);
+        return json(r.body, r.status);
+      }
+      case "filters-dismiss": {
+        const r = await dismissFilter(supabase, user.id, contractId, body);
+        return json(r.body, r.status);
+      }
       default: return json({ error: `Action inconnue : ${action}` }, 400);
     }
   } catch (err) {

@@ -216,6 +216,7 @@ export default function RootLayout() {
         <Stack.Screen name="tracking-history" />
         <Stack.Screen name="notifications" />
         <Stack.Screen name="add-filter" />
+        <Stack.Screen name="filter-sync" />
         {/* Écran de fin : pas de retour par glissement vers une étape terminée. */}
         <Stack.Screen name="done" options={{ gestureEnabled: false, animation: 'fade' }} />
       </Stack>

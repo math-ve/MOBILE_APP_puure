@@ -26,6 +26,22 @@ export type SubscriptionDetail = {
   retentionOffer: { percent: number } | null
 }
 
+/** Filtre à créer depuis une ligne d'abonnement (voir subscription-api/filters.ts). */
+export type FilterProposal = {
+  contractId: string
+  variantId: string
+  system: 'robinet' | 'douche' | 'sous-evier'
+  productTitle: string
+  cartridgesPerDelivery: number
+  frequency: { value: number; unit: string }
+  lifespanDays: number
+  /** Date de livraison estimée de la dernière commande (AAAA-MM-JJ). */
+  suggestedDate: string
+}
+
+/** Filtre lié à un abonnement qui vient d'être résilié. */
+export type OrphanFilter = { filterId: string; name: string; system: string; productTitle: string | null }
+
 export class SubscriptionApiError extends Error {}
 
 async function call<T = any>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
@@ -79,4 +95,14 @@ export const subscriptionApi = {
 
   sendPaymentLink: (contractId: string) =>
     mutate<{ success: boolean; alreadySent: boolean; sentAt: string }>('payment-link', contractId),
+
+  // Filtres créés depuis les abonnements
+  filtersCheck: () => call<{ proposals: FilterProposal[]; orphans: OrphanFilter[] }>('filters-check'),
+  setupFilter: (p: FilterProposal, installedAt: string, name: string) =>
+    call<{ success: boolean; filterId: string; lifespanDays: number }>('filters-setup', {
+      contractId: p.contractId, variantId: p.variantId, system: p.system, installedAt, name,
+    }),
+  dismissFilter: (p: FilterProposal) =>
+    call('filters-dismiss', { contractId: p.contractId, variantId: p.variantId, system: p.system }),
+  resolveOrphan: (filterId: string, decision: 'delete' | 'keep') => call('filters-orphan', { filterId, decision }),
 }

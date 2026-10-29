@@ -13,8 +13,11 @@ import PillButton from '../../components/ds/PillButton'
 import Sheet from '../../components/ds/Sheet'
 import DotGauge, { AMBER } from '../../components/water/DotGauge'
 import FilterSwitcher from '../../components/water/FilterSwitcher'
+import AboPill from '../../components/water/AboPill'
 import { TAB_BAR_SPACE } from '../../components/ui/TabBar'
 import { supabase } from '../../lib/supabase'
+import { checkFilterSync, getPendingOrphans, markOrphanDone, shouldPromptProposals } from '../../lib/filterSync'
+import { OrphanFilter, subscriptionApi } from '../../lib/subscriptionApi'
 import { ds, typography } from '../../lib/theme'
 import { formatDate, formatDateShort } from '../../lib/i18n/format'
 import { useToast } from '../../hooks/useToast'
@@ -24,6 +27,8 @@ import {
 
 // « Mon eau » (maquettes P04, P05, P32) : la cartouche de chaque filtre, le
 // conseil de remplacement ; au-dessus du pager, le sélecteur des filtres et le « + » d'ajout.
+// À l'arrivée, vérifie les filtres à créer depuis les abonnements (écran
+// filter-sync) et propose de supprimer ceux d'un abonnement résilié.
 
 type SheetKind = 'replace' | 'options' | 'delete' | null
 
@@ -43,6 +48,7 @@ export default function WaterScreen() {
   const [busy, setBusy] = useState(false)
   // Relance le remplissage des jauges à chaque arrivée sur l'écran.
   const [gaugeKey, setGaugeKey] = useState(0)
+  const [orphan, setOrphan] = useState<OrphanFilter | null>(null)
   const pager = useRef<FlatList>(null)
   const scrollX = useRef(new Animated.Value(0)).current
 
@@ -64,7 +70,35 @@ export default function WaterScreen() {
     }
   }, [])
 
-  useFocusEffect(useCallback(() => { setGaugeKey((k) => k + 1); load() }, [load]))
+  useFocusEffect(useCallback(() => {
+    setGaugeKey((k) => k + 1)
+    load()
+    let active = true
+    checkFilterSync().then((r) => {
+      if (!active) return
+      if (shouldPromptProposals()) router.push('/filter-sync')
+      else setOrphan(r.orphans[0] ?? null)
+    })
+    return () => { active = false }
+  }, [load]))
+
+  // Abonnement résilié : supprimer le filtre lié ou le garder comme filtre ordinaire.
+  const resolveOrphan = async (decision: 'delete' | 'keep') => {
+    if (!orphan) return
+    setBusy(true)
+    try {
+      await subscriptionApi.resolveOrphan(orphan.filterId, decision)
+      markOrphanDone(orphan.filterId)
+      showToast(t(decision === 'delete' ? 'water:sync.orphanDeleted' : 'water:sync.orphanKept'), 'success')
+      if (decision === 'delete') { setPage(0); pager.current?.scrollToOffset({ offset: 0, animated: false }) }
+      setOrphan(getPendingOrphans()[0] ?? null)
+      await load()
+    } catch {
+      showToast(t('care:errors.generic'), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const onRefresh = async () => {
     setRefreshing(true)
@@ -116,7 +150,10 @@ export default function WaterScreen() {
     return (
       <View style={{ width: pageWidth, gap: 20 }}>
         <View style={styles.filterHead}>
-          <Text style={styles.filterName} accessibilityRole="header">{item.product_name}</Text>
+          <View style={styles.nameRow}>
+            <Text style={styles.filterName} accessibilityRole="header">{item.product_name}</Text>
+            {item.source === 'subscription' ? <AboPill /> : null}
+          </View>
           <Text style={styles.filterMeta}>
             {t('water:installedOn', {
               type: t(`water:systems.${item.filter_type}`),
@@ -302,6 +339,19 @@ export default function WaterScreen() {
         />
       )}
 
+      {/* Abonnement résilié : filtre lié à supprimer ? */}
+      {orphan && !sheet && (
+        <Sheet
+          title={t('water:sync.orphanTitle')}
+          message={t('water:sync.orphanBody', { name: orphan.name })}
+          onClose={() => { markOrphanDone(orphan.filterId); setOrphan(null) }}
+          footer={<>
+            <PillButton variant="destructive" label={t('water:sync.orphanDelete')} loading={busy} onPress={() => resolveOrphan('delete')} />
+            <PillButton variant="secondary" label={t('water:sync.orphanKeep')} disabled={busy} onPress={() => resolveOrphan('keep')} style={{ marginTop: 6 }} />
+          </>}
+        />
+      )}
+
       {/* P24 — supprimer le filtre */}
       {sheet === 'delete' && current && (
         <Sheet
@@ -340,6 +390,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, gap: 20 },
 
   filterHead: { alignItems: 'center', gap: 4 },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterName: { fontFamily: typography.fontFamily.medium, fontSize: 20, lineHeight: 25, color: ds.ink, textAlign: 'center' },
   filterMeta: { fontFamily: typography.fontFamily.regular, fontSize: 14, color: ds.muted, textAlign: 'center' },
   pausedTag: { fontFamily: typography.fontFamily.medium, fontSize: 13, color: '#A4670A' },

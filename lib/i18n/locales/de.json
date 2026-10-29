@@ -783,6 +783,38 @@
       "save": "Filter speichern",
       "nameRequired": "Gib deinem Filter einen Namen.",
       "done": "Filter hinzugefügt"
+    },
+    "sync": {
+      "header": "Ihre Puure-Filter",
+      "step": "Filter {{index}} von {{total}}",
+      "intro": "Laut Ihrem Abo ist das ein Filter, den Sie in der App verfolgen können.",
+      "subscription": "Abo",
+      "delivery": "Lieferung",
+      "deliveryValue_one": "{{count}} Kartusche · {{frequency}}",
+      "deliveryValue_other": "{{count}} Kartuschen · {{frequency}}",
+      "lifespan": "Eine Kartusche hält",
+      "lifespanMonths_one": "etwa 1 Monat",
+      "lifespanMonths_other": "etwa {{count}} Monate",
+      "lifespanWeeks_other": "etwa {{count}} Wochen",
+      "question": "Wann haben Sie Ihre letzte Kartusche eingesetzt?",
+      "hint": "Geschätzt anhand Ihrer letzten Lieferung. Ändern Sie es bei Bedarf.",
+      "confirm": "Bestätigen",
+      "notOwned": "Ich habe diesen Filter nicht",
+      "later": "Später",
+      "added": "Filter hinzugefügt",
+      "names": {
+        "robinet": "Wasserhahnfilter",
+        "douche": "Duschfilter",
+        "sous-evier": "Untertischfilter"
+      },
+      "abo": "ABO",
+      "aboA11y": "Mit Ihrem Abo verknüpft",
+      "orphanTitle": "Abo gekündigt",
+      "orphanBody": "Das mit „{{name}}“ verknüpfte Abo wurde gekündigt. Möchten Sie diesen Filter aus der App entfernen?",
+      "orphanDelete": "Filter entfernen",
+      "orphanKeep": "Filter behalten",
+      "orphanDeleted": "Filter entfernt",
+      "orphanKept": "Filter behalten"
     }
   },
   "trackingDs": {

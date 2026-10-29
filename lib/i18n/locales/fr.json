@@ -783,6 +783,38 @@
       "save": "Enregistrer le filtre",
       "nameRequired": "Donnez un nom à votre filtre.",
       "done": "Filtre ajouté"
+    },
+    "sync": {
+      "header": "Vos filtres Puure",
+      "step": "Filtre {{index}} sur {{total}}",
+      "intro": "D'après votre abonnement, voici un filtre à suivre dans l'app.",
+      "subscription": "Abonnement",
+      "delivery": "Livraison",
+      "deliveryValue_one": "{{count}} cartouche · {{frequency}}",
+      "deliveryValue_other": "{{count}} cartouches · {{frequency}}",
+      "lifespan": "Une cartouche dure",
+      "lifespanMonths_one": "environ 1 mois",
+      "lifespanMonths_other": "environ {{count}} mois",
+      "lifespanWeeks_other": "environ {{count}} semaines",
+      "question": "Quand avez-vous mis votre dernière cartouche ?",
+      "hint": "Estimée d'après votre dernière livraison. Changez-la si besoin.",
+      "confirm": "Valider",
+      "notOwned": "Je n'ai pas ce filtre",
+      "later": "Plus tard",
+      "added": "Filtre ajouté",
+      "names": {
+        "robinet": "Filtre robinet",
+        "douche": "Filtre douche",
+        "sous-evier": "Filtre sous-évier"
+      },
+      "abo": "ABO",
+      "aboA11y": "Lié à votre abonnement",
+      "orphanTitle": "Abonnement résilié",
+      "orphanBody": "L'abonnement lié à « {{name}} » est résilié. Voulez-vous supprimer ce filtre de l'app ?",
+      "orphanDelete": "Supprimer le filtre",
+      "orphanKeep": "Garder le filtre",
+      "orphanDeleted": "Filtre supprimé",
+      "orphanKept": "Filtre conservé"
     }
   },
   "trackingDs": {
