@@ -28,7 +28,8 @@ Réservée aux clients Puure, l'app vous accompagne au quotidien dans la
 gestion de vos filtres à eau, de vos abonnements et de vos livraisons.
 
 💧 SUIVEZ VOS CARTOUCHES EN TEMPS RÉEL
-• Enregistrez chaque filtre installé chez vous (robinet ou douche)
+• Vos filtres robinet, douche et sous-évier sont créés à partir de votre
+  abonnement : indiquez simplement la date de votre dernière cartouche
 • Un compteur d'usure visuel vous indique précisément où en est chaque
   cartouche : % utilisé, jours restants, durée totale
 • Recevez une alerte à 80 % puis à 95 % d'usure — vous ne dépasserez
@@ -42,7 +43,7 @@ gestion de vos filtres à eau, de vos abonnements et de vos livraisons.
   ou appliquez un code promo directement depuis l'app
 • Besoin d'avancer une livraison ? Commandez immédiatement ou
   reprogrammez la prochaine à la date de votre choix
-• Rappel automatique 2 jours avant chaque renouvellement
+• Rappel automatique 3 jours avant chaque renouvellement
 
 📦 SUIVEZ VOS COMMANDES À LA TRACE
 • Tout votre historique de commandes, synchronisé automatiquement
@@ -56,6 +57,8 @@ gestion de vos filtres à eau, de vos abonnements et de vos livraisons.
 🤝 UN SUPPORT INTÉGRÉ
 • Contactez notre équipe directement depuis l'app
 • Formulaire guidé par catégorie pour une réponse plus rapide
+• Votre filtre ne va pas sur votre robinet ? Envoyez-nous une photo,
+  nous vous envoyons le bon adaptateur
 
 CONNEXION SIMPLE ET SÉCURISÉE
 Pas de mot de passe à retenir : entrez votre e-mail client Puure,
@@ -102,7 +105,8 @@ Exclusively for Puure customers, the app supports you day to day in managing
 your water filters, subscriptions and deliveries.
 
 💧 TRACK YOUR CARTRIDGES IN REAL TIME
-• Register every filter installed in your home (tap or shower)
+• Your tap, shower and under-sink filters are set up from your
+  subscription: just tell us when you put in your last cartridge
 • A visual wear gauge shows exactly where each cartridge stands:
   % used, days left, total lifespan
 • Get an alert at 80% then 95% wear — you'll never exceed a cartridge's
@@ -116,7 +120,7 @@ your water filters, subscriptions and deliveries.
   or apply a promo code straight from the app
 • Need a delivery sooner? Order now or reschedule the next one
   for the date of your choice
-• Automatic reminder 2 days before each renewal
+• Automatic reminder 3 days before each renewal
 
 📦 FOLLOW YOUR ORDERS CLOSELY
 • Your full order history, synced automatically
@@ -130,6 +134,8 @@ your water filters, subscriptions and deliveries.
 🤝 BUILT-IN SUPPORT
 • Contact our team directly from the app
 • A guided form by category for a faster answer
+• Filter doesn't fit your tap? Send us a photo and we'll send you
+  the right adapter
 
 SIMPLE, SECURE SIGN-IN
 No password to remember: enter your Puure customer email,
@@ -176,7 +182,8 @@ Exklusiv für Puure-Kunden begleitet dich die App im Alltag bei der
 Verwaltung deiner Wasserfilter, Abonnements und Lieferungen.
 
 💧 VERFOLGE DEINE KARTUSCHEN IN ECHTZEIT
-• Erfasse jeden bei dir installierten Filter (Wasserhahn oder Dusche)
+• Deine Filter für Wasserhahn, Dusche und Untertisch werden aus deinem
+  Abo angelegt: gib einfach an, wann du die letzte Kartusche eingesetzt hast
 • Eine visuelle Verschleißanzeige zeigt genau, wie es um jede Kartusche
   steht: % verbraucht, verbleibende Tage, Gesamtlebensdauer
 • Erhalte eine Warnung bei 80 % und dann bei 95 % Verschleiß — du
@@ -190,7 +197,7 @@ Verwaltung deiner Wasserfilter, Abonnements und Lieferungen.
   oder wende einen Gutscheincode direkt in der App an
 • Du brauchst eine Lieferung früher? Bestelle sofort oder verschiebe
   die nächste auf ein Datum deiner Wahl
-• Automatische Erinnerung 2 Tage vor jeder Verlängerung
+• Automatische Erinnerung 3 Tage vor jeder Verlängerung
 
 📦 VERFOLGE DEINE BESTELLUNGEN GENAU
 • Dein gesamter Bestellverlauf, automatisch synchronisiert
@@ -204,6 +211,8 @@ Verwaltung deiner Wasserfilter, Abonnements und Lieferungen.
 🤝 INTEGRIERTER SUPPORT
 • Kontaktiere unser Team direkt aus der App
 • Ein geführtes Formular nach Kategorie für eine schnellere Antwort
+• Der Filter passt nicht auf deinen Wasserhahn? Schick uns ein Foto,
+  wir senden dir den passenden Adapter
 
 EINFACHE UND SICHERE ANMELDUNG
 Kein Passwort zu merken: Gib deine Puure-Kunden-E-Mail-Adresse ein,
