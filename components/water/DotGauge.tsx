@@ -45,7 +45,7 @@ export default function DotGauge({ remaining, caption, warning, size = 240, play
     const id = progress.addListener(({ value: v }) => setShown(Math.round((v / target) * value)))
     const anim = Animated.timing(progress, {
       toValue: target,
-      duration: 700 + target * 75,
+      duration: 900 + target * 100,
       easing: Easing.bezier(0.22, 1, 0.36, 1),
       useNativeDriver: true,
     })
