@@ -78,9 +78,9 @@ export default function DotGauge({ remaining, caption, warning, size = 240, play
             pointerEvents="none"
             style={{
               position: 'absolute', left: (cx - R) * k, top: (cy - R) * k, width: d, height: d, borderRadius: d / 2,
-              borderWidth: 1.5, borderColor: fill,
-              opacity: ripples[i].interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.4, 0] }),
-              transform: [{ scale: ripples[i].interpolate({ inputRange: [0, 1], outputRange: [1, 1.9] }) }],
+              borderWidth: 1, borderColor: fill,
+              opacity: ripples[i].interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.28, 0] }),
+              transform: [{ scale: ripples[i].interpolate({ inputRange: [0, 1], outputRange: [1, 1.45] }) }],
             }}
           />
         )
