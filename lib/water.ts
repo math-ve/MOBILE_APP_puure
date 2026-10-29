@@ -52,6 +52,8 @@ export function changeDate(t: CartridgeTimer | null): Date | null {
 
 /** Seuil d'alerte de la maquette (P05) : 7 jours ou moins. */
 export const SOON_DAYS = 7
+// Durée de vie d'une cartouche, identique pour tous les systèmes Puure.
+export const CARTRIDGE_LIFESPAN_DAYS = 90
 
 export async function loadWater(): Promise<{ userId: string; filters: WaterFilter[] } | null> {
   const { data: { user } } = await supabase.auth.getUser()
@@ -68,14 +70,13 @@ export async function loadWater(): Promise<{ userId: string; filters: WaterFilte
 }
 
 export async function addFilter(userId: string, input: {
-  name: string; type: FilterType; location: string; lifespanDays: number; installedAt: Date
+  name: string; type: FilterType; installedAt: Date
 }) {
   const { data: filter, error } = await supabase.from('filters').insert({
     user_id: userId,
     product_name: input.name.trim(),
     filter_type: input.type,
-    location_label: input.location.trim() || null,
-    cartridge_lifespan_days: input.lifespanDays,
+    cartridge_lifespan_days: CARTRIDGE_LIFESPAN_DAYS,
     is_active: true,
   }).select().single()
   if (error) throw error
@@ -84,12 +85,12 @@ export async function addFilter(userId: string, input: {
     user_id: userId,
     filter_id: filter.id,
     started_at: input.installedAt.toISOString(),
-    expected_duration_days: input.lifespanDays,
+    expected_duration_days: CARTRIDGE_LIFESPAN_DAYS,
     total_paused_seconds: 0,
     is_active: true,
   })
   if (timerError) throw timerError
-  track('filter_added', { filter_type: input.type, lifespan_days: input.lifespanDays })
+  track('filter_added', { filter_type: input.type })
 }
 
 export async function replaceCartridge(userId: string, f: WaterFilter) {
@@ -102,7 +103,7 @@ export async function replaceCartridge(userId: string, f: WaterFilter) {
     user_id: userId,
     filter_id: f.id,
     started_at: new Date().toISOString(),
-    expected_duration_days: f.cartridge_lifespan_days ?? f.timer?.expected_duration_days ?? 90,
+    expected_duration_days: f.cartridge_lifespan_days ?? f.timer?.expected_duration_days ?? CARTRIDGE_LIFESPAN_DAYS,
     total_paused_seconds: 0,
     is_active: true,
   })

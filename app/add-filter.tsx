@@ -19,19 +19,13 @@ import { useToast } from '../hooks/useToast'
 
 // « Ajouter un filtre » (maquette P07).
 
-const LIFESPAN_MIN = 30
-const LIFESPAN_MAX = 365
-const LIFESPAN_STEP = 15
-
 export default function AddFilterScreen() {
   const { t } = useTranslation()
   const { showToast } = useToast()
   const params = useLocalSearchParams<{ type?: FilterType }>()
   const [name, setName] = useState('')
   const [type, setType] = useState<FilterType>(params.type ?? 'robinet')
-  const [location, setLocation] = useState('')
   const [installedAt, setInstalledAt] = useState(new Date())
-  const [lifespan, setLifespan] = useState(90)
   const [dateSheet, setDateSheet] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -54,7 +48,7 @@ export default function AddFilterScreen() {
     setSaving(true)
     setError(null)
     try {
-      await addFilter(userId, { name, type, location, lifespanDays: lifespan, installedAt })
+      await addFilter(userId, { name, type, installedAt })
       showToast(t('water:add.done'), 'success')
       router.back()
     } catch {
@@ -104,38 +98,12 @@ export default function AddFilterScreen() {
         </View>
       </View>
 
-      <Field label={t('water:add.location')} value={location} onChangeText={setLocation} placeholder={t('water:add.locationPlaceholder')} />
-
-      <View style={styles.twoCols}>
-        <View style={{ flex: 1, gap: 8 }}>
-          <FieldLabel>{t('water:add.installedOn')}</FieldLabel>
-          <Pressable onPress={pickDate} style={styles.dateBtn} accessibilityRole="button">
-            <Text style={styles.dateText}>{formatDate(installedAt, { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
-            <Glyph name="calendar" size={18} color={ds.blue} />
-          </Pressable>
-        </View>
-        <View style={{ flex: 1, gap: 8 }}>
-          <FieldLabel>{t('water:add.lifespan')}</FieldLabel>
-          <View style={styles.stepper}>
-            <Pressable
-              onPress={() => setLifespan((v) => Math.max(LIFESPAN_MIN, v - LIFESPAN_STEP))}
-              style={styles.stepBtn}
-              accessibilityRole="button"
-              accessibilityLabel={t('water:add.decrease')}
-            >
-              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none"><Path d="M5 12h14" stroke={ds.blue} strokeWidth={2} strokeLinecap="round" /></Svg>
-            </Pressable>
-            <Text style={styles.stepValue}>{t('water:add.lifespanValue', { count: lifespan })}</Text>
-            <Pressable
-              onPress={() => setLifespan((v) => Math.min(LIFESPAN_MAX, v + LIFESPAN_STEP))}
-              style={styles.stepBtn}
-              accessibilityRole="button"
-              accessibilityLabel={t('water:add.increase')}
-            >
-              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none"><Path d="M12 5v14M5 12h14" stroke={ds.blue} strokeWidth={2} strokeLinecap="round" /></Svg>
-            </Pressable>
-          </View>
-        </View>
+      <View style={{ gap: 8 }}>
+        <FieldLabel>{t('water:add.installedOn')}</FieldLabel>
+        <Pressable onPress={pickDate} style={styles.dateBtn} accessibilityRole="button">
+          <Text style={styles.dateText}>{formatDate(installedAt, { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+          <Glyph name="calendar" size={18} color={ds.blue} />
+        </Pressable>
       </View>
 
       {dateSheet && (
@@ -166,17 +134,10 @@ const styles = StyleSheet.create({
   typeImage: { width: '100%' },
   typeLabel: { paddingVertical: 10, paddingHorizontal: 12, fontFamily: typography.fontFamily.medium, fontSize: 15, color: ds.ink, textAlign: 'center' },
   check: { position: 'absolute', top: 8, right: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: ds.blue, alignItems: 'center', justifyContent: 'center' },
-  twoCols: { flexDirection: 'row', gap: 10 },
   dateBtn: {
     height: 52, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: ds.line, backgroundColor: ds.raised,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
   dateText: { fontFamily: typography.fontFamily.regular, fontSize: 16, color: ds.ink },
-  stepper: {
-    height: 52, paddingHorizontal: 4, borderRadius: 999, borderWidth: 1, borderColor: ds.line, backgroundColor: ds.raised,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-  },
-  stepBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: ds.fill, alignItems: 'center', justifyContent: 'center' },
-  stepValue: { fontFamily: typography.fontFamily.medium, fontSize: 16, color: ds.ink },
   error: { fontFamily: typography.fontFamily.regular, fontSize: 14, color: ds.red, textAlign: 'center', marginBottom: 6 },
 })
