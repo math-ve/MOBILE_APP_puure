@@ -23,7 +23,7 @@ import {
 } from '../../lib/water'
 
 // « Mon eau » (maquettes P04, P05, P32) : la cartouche de chaque filtre, le
-// conseil de remplacement ; dès 2 filtres, un sélecteur au-dessus du pager.
+// conseil de remplacement ; au-dessus du pager, le sélecteur des filtres et le « + » d'ajout.
 
 type SheetKind = 'replace' | 'options' | 'delete' | null
 
@@ -176,7 +176,7 @@ export default function WaterScreen() {
         ) : (
           <>
             <View style={{ paddingTop: 12, gap: 24 }}>
-              {filters.length > 1 && (
+              {filters.length > 0 && (
                 <FilterSwitcher
                   items={filters.map((f) => ({
                     id: f.id,
@@ -187,6 +187,11 @@ export default function WaterScreen() {
                   scrollX={scrollX}
                   pageWidth={pageWidth}
                   onSelect={(i) => goToPage(i, true)}
+                  addLabel={t('water:add.header')}
+                  onAdd={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+                    router.push('/add-filter')
+                  }}
                 />
               )}
               <Animated.FlatList
