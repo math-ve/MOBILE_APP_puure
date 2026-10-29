@@ -1,14 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import Svg, { Path } from 'react-native-svg'
+import Svg, { Circle, Path } from 'react-native-svg'
 import * as Haptics from 'expo-haptics'
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs'
 import { router } from 'expo-router'
 import { ds, typography } from '../../lib/theme'
 
 // Barre de navigation du Puure DS (maquette P04) : pilule blanche flottante,
-// 3 entrées égales — Mon eau, Commandes, Support. Entrée active sur bleu pâle.
+// 3 entrées égales — Mon eau, Mon Espace, Support. Entrée active sur bleu pâle.
 
 type IconProps = { color: string }
 
@@ -17,11 +17,10 @@ const DropIcon = ({ color }: IconProps) => (
     <Path d="M12 2.7s-6 6.6-6 11.3a6 6 0 0 0 12 0c0-4.7-6-11.3-6-11.3z" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 )
-const BoxIcon = ({ color }: IconProps) => (
+const PersonIcon = ({ color }: IconProps) => (
   <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-    <Path d="M21 8l-9-5-9 5 9 5 9-5z" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-    <Path d="M3 8v8l9 5 9-5V8" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-    <Path d="M12 13v8" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    <Circle cx={12} cy={8} r={4} stroke={color} strokeWidth={1.8} />
+    <Path d="M4.5 20.5c.9-3.6 3.9-5.8 7.5-5.8s6.6 2.2 7.5 5.8" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
   </Svg>
 )
 const HeadphonesIcon = ({ color }: IconProps) => (
@@ -34,7 +33,7 @@ const HeadphonesIcon = ({ color }: IconProps) => (
 
 const TABS: Record<string, { labelKey: string; Icon: (p: IconProps) => React.JSX.Element }> = {
   index: { labelKey: 'tabs:water', Icon: DropIcon },
-  orders: { labelKey: 'tabs:orders', Icon: BoxIcon },
+  orders: { labelKey: 'tabs:orders', Icon: PersonIcon },
   support: { labelKey: 'tabs:support', Icon: HeadphonesIcon },
 }
 
