@@ -1,10 +1,13 @@
 // Filtres créés depuis les abonnements du client.
 //
-// Une ligne d'abonnement (contrat + variante) donne un filtre par système
-// d'après public.subscription_product_map (un bundle robinet + douche en donne
-// deux). Durée de vie d'une cartouche = fréquence de livraison du contrat ÷
-// (cartouches par envoi × quantité). Le client ne donne que la date de sa
-// dernière cartouche ; les filtres créés à la main ne sont jamais touchés.
+// Une ligne d'abonnement (contrat + variante + selling plan) donne un filtre
+// par système d'après public.subscription_product_map (un bundle robinet +
+// douche en donne deux). La correspondance se cherche d'abord sur variante ×
+// selling plan (export de l'équipe, durée d'une cartouche fournie), sinon sur
+// la variante seule (secours : durée = fréquence du contrat ÷ cartouches par
+// envoi). La quantité de la ligne divise la durée (plus de stock par envoi).
+// Le client ne donne que la date de sa dernière cartouche ; les filtres créés
+// à la main ne sont jamais touchés.
 
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -13,7 +16,11 @@ const DAY_MS = 86400000;
 const TRANSIT_DAYS = 4;
 const SYSTEMS = ["robinet", "douche", "sous-evier"] as const;
 
-type Line = { variantId: string; quantity: number; sku: string | null; title: string | null; variantTitle: string | null };
+type Line = {
+  variantId: string; sellingPlanId: string; quantity: number; sku: string | null; title: string | null; variantTitle: string | null;
+};
+type MapRow = { variant_id: string; selling_plan_id: string; system: string; cartridges_per_delivery: number; lifespan_months: number | null; product_title: string | null };
+const MAP_COLUMNS = "variant_id, selling_plan_id, system, cartridges_per_delivery, lifespan_months, product_title";
 
 export type FilterProposal = {
   contractId: string;
@@ -34,9 +41,18 @@ function frequencyDays(value: number, unit: string): number {
   return value * per;
 }
 
-export function lifespanDays(sub: any, cartridges: number, quantity: number): number {
-  const days = frequencyDays(Number(sub.frequency_value ?? 0), String(sub.frequency_unit ?? "month")) / (cartridges * Math.max(1, quantity));
+export function lifespanDays(sub: any, row: MapRow, quantity: number): number {
+  const qty = Math.max(1, quantity);
+  const days = row.lifespan_months
+    ? Number(row.lifespan_months) * 30.44 / qty
+    : frequencyDays(Number(sub.frequency_value ?? 0), String(sub.frequency_unit ?? "month")) / (Number(row.cartridges_per_delivery) * qty);
   return Math.min(400, Math.max(14, Math.round(days)));
+}
+
+/** Lignes de correspondance d'une ligne d'abonnement : variante × plan, sinon variante seule. */
+function rowsFor(rows: MapRow[], line: Line): MapRow[] {
+  const exact = rows.filter((r) => r.variant_id === line.variantId && r.selling_plan_id === line.sellingPlanId);
+  return exact.length ? exact : rows.filter((r) => r.variant_id === line.variantId && r.selling_plan_id === "");
 }
 
 function linesOf(sub: any): Line[] {
@@ -45,6 +61,7 @@ function linesOf(sub: any): Line[] {
     .filter((l: any) => l?.variantId)
     .map((l: any) => ({
       variantId: String(l.variantId),
+      sellingPlanId: String(l.sellingPlanId ?? "").replace(/^.*\//, ""),
       quantity: Number(l.quantity ?? 1) || 1,
       sku: l.sku ?? null,
       title: l.title ?? null,
@@ -90,10 +107,10 @@ export async function checkFilters(supabase: SupabaseClient, userId: string) {
 
   const running = (subs ?? []).filter((s: any) => s.status === "active" || s.status === "paused");
   const variantIds = [...new Set(running.flatMap((s: any) => linesOf(s).map((l) => l.variantId)))];
-  const { data: mapRows } = variantIds.length
-    ? await supabase.from("subscription_product_map")
-      .select("variant_id, system, cartridges_per_delivery, product_title").in("variant_id", variantIds)
-    : { data: [] as any[] };
+  const { data: mapData } = variantIds.length
+    ? await supabase.from("subscription_product_map").select(MAP_COLUMNS).in("variant_id", variantIds)
+    : { data: [] as MapRow[] };
+  const mapRows = (mapData ?? []) as MapRow[];
 
   // Déjà traité : un filtre lié (même supprimé depuis) ou un refus du client.
   const key = (c: string, v: string, s: string) => `${c}|${v}|${s}`;
@@ -105,7 +122,7 @@ export async function checkFilters(supabase: SupabaseClient, userId: string) {
   const proposals: FilterProposal[] = [];
   for (const sub of running) {
     for (const line of linesOf(sub)) {
-      for (const m of (mapRows ?? []).filter((r: any) => r.variant_id === line.variantId)) {
+      for (const m of rowsFor(mapRows, line)) {
         const contractId = String(sub.appstle_subscription_id);
         if (handled.has(key(contractId, line.variantId, m.system))) continue;
         const cartridges = Number(m.cartridges_per_delivery);
@@ -116,7 +133,7 @@ export async function checkFilters(supabase: SupabaseClient, userId: string) {
           productTitle: m.product_title ?? line.title ?? "",
           cartridgesPerDelivery: cartridges * line.quantity,
           frequency: { value: Number(sub.frequency_value ?? 0), unit: String(sub.frequency_unit ?? "month") },
-          lifespanDays: lifespanDays(sub, cartridges, line.quantity),
+          lifespanDays: lifespanDays(sub, m, line.quantity),
           suggestedDate: await suggestedDate(supabase, userId, sub, line),
         });
       }
@@ -148,8 +165,8 @@ export async function setupFilter(supabase: SupabaseClient, userId: string, cont
   const { data: sub } = await supabase.from("subscriptions_cache")
     .select("frequency_value, frequency_unit, contract_details_json").eq("appstle_subscription_id", contractId).maybeSingle();
   const line = sub ? linesOf(sub).find((l) => l.variantId === variantId) : null;
-  const { data: map } = await supabase.from("subscription_product_map")
-    .select("cartridges_per_delivery").eq("variant_id", variantId).eq("system", system).maybeSingle();
+  const { data: mapData } = await supabase.from("subscription_product_map").select(MAP_COLUMNS).eq("variant_id", variantId);
+  const map = line ? rowsFor((mapData ?? []) as MapRow[], line).find((r) => r.system === system) : null;
   if (!sub || !line || !map) return { status: 404, body: { error: "Ligne d'abonnement introuvable" } };
 
   const { data: existing } = await supabase.from("filters").select("id")
@@ -157,7 +174,7 @@ export async function setupFilter(supabase: SupabaseClient, userId: string, cont
     .eq("subscription_variant_id", variantId).eq("filter_type", system).limit(1);
   if (existing?.length) return { status: 409, body: { error: "Filtre déjà créé" } };
 
-  const days = lifespanDays(sub, Number(map.cartridges_per_delivery), line.quantity);
+  const days = lifespanDays(sub, map, line.quantity);
   const { data: filter, error } = await supabase.from("filters").insert({
     user_id: userId,
     product_name: name || system,
