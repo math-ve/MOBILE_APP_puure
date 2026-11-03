@@ -254,16 +254,27 @@ Filter,Wasser,Kartusche,Wasserhahn,Dusche,Kalk,Abo,Wasserfilter,Puure,Sendungsve
 
 ## Notes pour la review Apple (App Review Information)
 
+Identifiants (champs « Sign-in information ») : e-mail et mot de passe du compte de démo,
+saisis directement dans App Store Connect, jamais dans ce fichier.
+
 ```
-Cette application est réservée aux clients existants de la boutique
-Puure Filters (puurefilters.com). La connexion se fait par code OTP
-envoyé par e-mail.
+This app is for existing customers of the Puure Filters store
+(puurefilters.com). Customers sign in with a 6-digit code sent by email.
 
-Compte de démonstration : [EMAIL_DEMO_À_CRÉER]
-Pour recevoir le code de connexion : [expliquer l'accès à la boîte
-mail de démo, ou joindre une vidéo de démonstration]
+To sign in with the demo account (no email code needed):
+1. On the sign-in screen, press and hold the Puure logo for 2 seconds.
+2. A password field appears: enter the email and password provided
+   in the Sign-in information fields, then tap "Sign in".
 
-L'app gère des abonnements à des produits PHYSIQUES (filtres à eau)
-souscrits sur notre site Shopify — aucune vente ni paiement in-app
-(exemption guideline 3.1.3(e)).
+The demo account is a real customer account with live subscriptions:
+please avoid "Order now", "Cancel subscription" and sending support
+requests, as these trigger real orders and messages to our team.
+
+New in this version: on the "Filter help" screen, customers can take a
+photo of their tap (camera or photo library) so our team can identify
+the right filter. The photo is only sent when the customer submits it.
+
+The app manages subscriptions to PHYSICAL goods (water filters) bought
+on our Shopify store. There are no in-app purchases or payments
+(guideline 3.1.3(e)).
 ```
