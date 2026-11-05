@@ -91,6 +91,7 @@ RLS activé sur toutes les tables.
 ## Filtres créés depuis les abonnements
 - Table `subscription_product_map`, clé variante × selling plan × système : lignes `source = export` (export de l'équipe « Mapping SKU × plans », durée d'une cartouche par plan dans `lifespan_months`) ; lignes `source = catalog` (selling_plan_id = '', déduites du catalogue) en secours si la combinaison du contrat est absente. À compléter quand un nouveau plan/produit d'abonnement est créé
 - Durée de vie (côté serveur, `supabase/functions/subscription-api/filters.ts`) = lifespan_months ÷ quantité ; en secours fréquence du contrat ÷ (cartouches par envoi × quantité)
+- Kits 2026 (depuis le 3/11/2026, absents de la table) : système et cartouches lus dans le SKU (KITTAP/T2/T2N, KITSHOWER/SHOWER, KITQ9/Q9 + « nCART »). Appstle bascule le contrat kit → recharges juste après la 1re commande : la date pré-remplie cherche la dernière commande du même système (+15 j)
 - Actions `subscription-api` : filters-check (propositions + filtres d'abonnements résiliés, après resynchro), filters-setup, filters-dismiss (`filter_sync_dismissals`), filters-orphan (delete / keep = délier)
 - `filters.source = subscription` + `subscription_contract_id` / `subscription_variant_id` → pastille « ABO » ; une ligne déjà liée (même filtre supprimé) n'est plus proposée
 - App : vérification à l'arrivée sur « Mon eau » (`lib/filterSync.ts`, 10 min), écran `app/filter-sync.tsx` (un filtre par écran, date de la dernière cartouche pré-remplie = dernière commande + 4 j), feuille « abonnement résilié » sur l'accueil

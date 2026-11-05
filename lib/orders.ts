@@ -19,9 +19,10 @@ export function orderImage(order: any): { uri: string } | number {
   return { uri: CARTRIDGE_IMAGE }
 }
 
-/** Titre : le produit principal (hors garanties et options). */
+/** Titre : le produit principal (hors garanties, options et ticket d'or du Black Friday). */
 export function orderTitle(order: any): string {
-  const items = orderItems(order).filter((i) => !/guarantee|warranty|tip$/i.test(String(i.title ?? '')))
+  const items = orderItems(order).filter((i) =>
+    !/guarantee|warranty|tip$/i.test(String(i.title ?? '')) && i.sku !== 'PF-GOLDEN-TICKET')
   const main = items.find((i) => /system|kit/i.test(String(i.title))) ?? items[0]
   return String(main?.title ?? '').replace(/^Puure®?\s*3\.0\s*/i, 'Puure® 3.0 ').trim() || '—'
 }

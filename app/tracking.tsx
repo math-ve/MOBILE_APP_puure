@@ -63,7 +63,7 @@ export default function TrackingScreen() {
   const carrier = order?.carrier && order.carrier !== 'Other' ? order.carrier : t('trackingDs:trackingNumber')
   const events = data.events.slice(0, 3)
   const addr = order?.shipping_address
-  const items = Array.isArray(order?.line_items) ? order.line_items : []
+  const items = (Array.isArray(order?.line_items) ? order.line_items : []).filter((i: any) => i?.sku !== 'PF-GOLDEN-TICKET')
 
   return (
     <>
