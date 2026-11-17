@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Animated, Image, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Animated, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router, useFocusEffect } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -7,7 +7,8 @@ import AppHeader from '../../components/ds/AppHeader'
 import { AlertBanner } from '../../components/ds/Flow'
 import Glyph from '../../components/ds/Glyph'
 import { Bone, SkeletonGroup } from '../../components/ds/Skeleton'
-import PlanCard from '../../components/subscription/PlanCard'
+import { PortalProvider, usePortal } from '../../components/portal/Portal'
+import { PortalHome } from '../../components/portal/Home'
 import { TAB_BAR_SPACE } from '../../components/ui/TabBar'
 import { supabase } from '../../lib/supabase'
 import { subscriptionApi } from '../../lib/subscriptionApi'
@@ -16,14 +17,18 @@ import { formatCurrency, formatDateShort } from '../../lib/i18n/format'
 import { ds, typography } from '../../lib/theme'
 import { useToast } from '../../hooks/useToast'
 
-// « Mon Espace » (maquette P10) : l'abonnement en haut, les commandes dessous.
-// Squelettes au premier chargement, puis le contenu apparaît en fondu.
+// « Mon Espace » : en haut, la gestion d'abonnement du portail My Puure du site
+// (components/portal), puis les commandes. Squelettes au premier chargement.
 
 const SUPABASE_URL = 'https://vwlqdrrlggolgdssdwoh.supabase.co'
-const SHOP_URL = 'https://puurefilters.com'
 
 export default function OrdersScreen() {
+  return <PortalProvider><OrdersContent /></PortalProvider>
+}
+
+function OrdersContent() {
   const { t } = useTranslation()
+  const portal = usePortal()
   const insets = useSafeAreaInsets()
   const { showToast } = useToast()
   const [orders, setOrders] = useState<any[]>([])
@@ -77,7 +82,7 @@ export default function OrdersScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true)
-    try { await sync(true) } finally { setRefreshing(false) }
+    try { await Promise.all([sync(true), portal.load()]) } finally { setRefreshing(false) }
   }
 
   const openSub = (sub: any, open?: string) => router.push({
@@ -99,26 +104,9 @@ export default function OrdersScreen() {
         <AlertBanner title={t('care:payment.failedTitle')} body={t('care:payment.failedBody')} onPress={() => openSub(failedSub, 'payment')} />
       )}
 
-      <View style={{ paddingTop: 12, alignItems: 'center' }}>
-        <Text style={styles.h1} accessibilityRole="header">{t('water:planSection')}</Text>
+      <View style={{ paddingTop: 12 }}>
+        <PortalHome />
       </View>
-      {!loaded ? (
-        <PlanCardSkeleton />
-      ) : subs.length > 0 ? (
-        subs.map((s) => (
-          <Animated.View key={s.appstle_subscription_id} style={{ opacity: reveal }}>
-            <PlanCard sub={s} onPress={() => openSub(s)} />
-          </Animated.View>
-        ))
-      ) : (
-        <View style={[styles.card, { alignItems: 'center', gap: 6 }]}>
-          <Text style={styles.cardTitle}>{t('subscription:noActiveSub')}</Text>
-          <Text style={[styles.meta, { textAlign: 'center' }]}>{t('subscription:noActiveSubText')}</Text>
-          <Pressable onPress={() => Linking.openURL(SHOP_URL)} style={{ paddingTop: 6 }} accessibilityRole="link">
-            <Text style={styles.link}>{t('subscription:seeOurSubs')}</Text>
-          </Pressable>
-        </View>
-      )}
 
       <View style={styles.sectionHead}>
         <Text style={styles.h1} accessibilityRole="header">{t('orders:myOrders')}</Text>
@@ -165,25 +153,7 @@ export default function OrdersScreen() {
   )
 }
 
-// ─── Chargement : mêmes gabarits que PlanCard et les cartes commande ───
-
-function PlanCardSkeleton() {
-  return (
-    <SkeletonGroup style={styles.card}>
-      <View style={styles.orderRow}>
-        <Bone w={56} h={56} r={14} />
-        <View style={{ flex: 1, gap: 8 }}>
-          <Bone w="70%" h={15} />
-          <Bone w="45%" h={13} />
-        </View>
-      </View>
-      <View style={[styles.trackRow, { paddingTop: 16 }]}>
-        <Bone w={120} h={14} />
-        <Bone w={90} h={14} />
-      </View>
-    </SkeletonGroup>
-  )
-}
+// ─── Chargement : même gabarit que les cartes commande ───
 
 function OrdersSkeleton() {
   return (

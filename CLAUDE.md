@@ -88,6 +88,12 @@ RLS activé sur toutes les tables.
 - Photo : `expo-image-picker` (build ≥ 1.0.2) chargé via `lib/photoPicker.ts` seulement s'il est présent → le JS reste compatible OTA avec 1.0.0 / 1.0.1
 - Tickets support : `lib/support.ts` (worker Cloudflare → Zendesk), photo = lien signé 30 jours
 
+## Gestion d'abonnement = portail My Puure du site (depuis 1.0.3)
+- Écrans, règles, textes (FR/EN/DE copiés de `puure-theme/locales` → `lib/portal/locales`) et arbre d'annulation repris de `puure-theme/assets/section-my-puure-portal.js` (guide « Portail My Puure : le refaire à l'identique dans l'app »)
+- App : `lib/portal/` (model = normalize/derive du site, i18n, log), `components/portal/` (Portal = contrôleur + fenêtres, Home = cartes de l'onglet Commandes, ui), `app/subscription-detail.tsx` = vue « sub »
+- Serveur : actions `portal`, `set-date`, `remove-discount`, `offer` (a/b/c → STAY15/20/25), `pause` + motif, `cancel` + `feedback` motif/sous-motif, `events` (relais vers portail-event de Domi si `PORTAIL_EVENT_URL` + `PORTAIL_EVENT_SECRET`, sinon seulement nos analytics `portal_*`)
+- Rythme désactivé comme sur le site ; suggestions d'adresse Google pas branchées (portail-adresse n'accepte que l'Origin du site)
+
 ## Filtres créés depuis les abonnements
 - Table `subscription_product_map`, clé variante × selling plan × système : lignes `source = export` (export de l'équipe « Mapping SKU × plans », durée d'une cartouche par plan dans `lifespan_months`) ; lignes `source = catalog` (selling_plan_id = '', déduites du catalogue) en secours si la combinaison du contrat est absente. À compléter quand un nouveau plan/produit d'abonnement est créé
 - Durée de vie (côté serveur, `supabase/functions/subscription-api/filters.ts`) = lifespan_months ÷ quantité ; en secours fréquence du contrat ÷ (cartouches par envoi × quantité)

@@ -1,560 +1,249 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Animated, Easing, Image, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native'
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { useTranslation } from 'react-i18next'
-import * as Haptics from 'expo-haptics'
-import { FlowScreen, AlertBanner } from '../components/ds/Flow'
-import PillButton from '../components/ds/PillButton'
-import Sheet from '../components/ds/Sheet'
-import Glyph from '../components/ds/Glyph'
+import { Image, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native'
+import { router, useLocalSearchParams } from 'expo-router'
+import { FlowScreen } from '../components/ds/Flow'
 import { StaticTabBar, TAB_BAR_SPACE } from '../components/ui/TabBar'
-import RescheduleSheet, { RescheduleOutcome } from '../components/subscription/RescheduleSheet'
-import PaymentSheet, { brandName } from '../components/subscription/PaymentSheet'
-import PauseSheet from '../components/subscription/PauseSheet'
-import FrequencySheet from '../components/subscription/FrequencySheet'
-import AddressSheet from '../components/subscription/AddressSheet'
-import OrderDetailSheet from '../components/subscription/OrderDetailSheet'
-import { subscriptionApi, SubscriptionDetail } from '../lib/subscriptionApi'
-import { cartridgesPerDelivery, contractLines, pastOrderStatus, planImage, planTitle } from '../lib/plan'
-import { formatCurrency, formatDate, formatFrequency } from '../lib/i18n/format'
-import { ds, typography } from '../lib/theme'
+import { PortalProvider, usePortal } from '../components/portal/Portal'
+import { Btn, C, Card, CreditCard, DiscountTags, Icon, Label, Pill, s, SectionHead, subImg } from '../components/portal/ui'
+import { subscriptionApi } from '../lib/subscriptionApi'
+import { fd, money, plur, tr } from '../lib/portal/i18n'
+import { cardState, groupOf, inDays, joinNames, multiName, pctOff, planLines, subName } from '../lib/portal/model'
+import { log } from '../lib/portal/log'
 import { useToast } from '../hooks/useToast'
 
-// « Mon abonnement » (maquettes P08, P19, P20, P33) : produit, onglets
-// Détails / Prochaines / Passées, et feuilles P09, P18, P21, P25, P26, P31, P40.
-// La barre d'onglets reste visible, « Commandes » en surbrillance.
+// « Votre abonnement » : vue « sub » du portail My Puure du site (actions,
+// paiement, prix membre, livraison, récapitulatif et code promo). Les actions
+// s'ouvrent dans les fenêtres du portail (components/portal/Portal.tsx).
+// open=reschedule|payment|address : fenêtre à ouvrir à l'arrivée (notifications).
 
-type Tab = 'details' | 'upcoming' | 'past'
+export default function SubscriptionScreen() {
+  const { contractId, open } = useLocalSearchParams<{ contractId: string; open?: string }>()
+  return (
+    <View style={{ flex: 1, backgroundColor: C.surface }}>
+      <PortalProvider>
+        <SubView contractId={contractId} open={open} />
+      </PortalProvider>
+      <StaticTabBar active="orders" />
+    </View>
+  )
+}
 
-export default function SubscriptionDetailScreen() {
-  const { t } = useTranslation()
+function SubView({ contractId, open: openParam }: { contractId: string; open?: string }) {
+  const { subs, state, load, open, resume, busyKey } = usePortal()
   const { showToast } = useToast()
-  // subData : abonnement passé par la liste (affichage immédiat). Absent quand
-  // l'écran est ouvert par une notification : tout vient du serveur.
-  // open : feuille à ouvrir à l'arrivée (reschedule | payment | address).
-  const { contractId, subData, open } = useLocalSearchParams<{ contractId: string; subData?: string; open?: string }>()
-
-  const [sub, setSub] = useState<any>(() => {
-    try { return JSON.parse(subData ?? '{}') } catch { return {} }
-  })
-  const [detail, setDetail] = useState<Omit<SubscriptionDetail, 'subscription'> | null>(null)
-  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  const [loadError, setLoadError] = useState(false)
-  const [tab, setTab] = useState<Tab>('details')
   const [promo, setPromo] = useState('')
-  const [applying, setApplying] = useState(false)
-  const [resuming, setResuming] = useState(false)
-  const [sheet, setSheet] = useState<null | 'frequency' | 'address' | 'reschedule' | 'payment' | 'pause'>(null)
-  const [linkSent, setLinkSent] = useState<{ email: string; alreadySent: boolean } | null>(null)
-  const [pastOrder, setPastOrder] = useState<any>(null)
-  // Dernière feuille demandée par lien déjà ouverte (un nouveau lien sur le même écran en rouvre une).
-  const handledOpen = useRef<string | null>(null)
+  const [applying, setApplying] = useState<string | null>(null)
+  const handled = useRef(false)
+  const i = subs.findIndex((x) => x.id === String(contractId))
+  const x = subs[i]
 
-  const load = useCallback(async () => {
-    try {
-      const { subscription, ...rest } = await subscriptionApi.detail(contractId)
-      if (subscription) setSub((prev: any) => ({ ...prev, ...subscription }))
-      setDetail(rest)
-      setLoadError(false)
-    } catch {
-      setLoadError(true)
-    }
-  }, [contractId])
-
-  // Rechargé à chaque retour sur l'écran (après une pause, un décalage…).
-  useFocusEffect(useCallback(() => {
-    load().finally(() => setLoading(false))
-  }, [load]))
-
+  // Fenêtre demandée par une notification : décaler, carte ou adresse.
   useEffect(() => {
-    if (loading || !open || handledOpen.current === open) return
-    handledOpen.current = open
-    if (open === 'reschedule' || open === 'payment' || open === 'address') setSheet(open)
-  }, [loading, open])
+    if (handled.current || state !== 'ready' || i < 0 || !openParam) return
+    handled.current = true
+    const k = ({ reschedule: 'skip', payment: 'card', address: 'address' } as const)[openParam as 'reschedule']
+    if (k) open(k, i)
+  }, [state, i, openParam])
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     setRefreshing(true)
-    await load()
-    setRefreshing(false)
-  }
+    try { await load() } finally { setRefreshing(false) }
+  }, [load])
 
-  const upcoming = detail?.upcomingOrders ?? []
-  const past = detail?.pastOrders ?? []
-  const address = detail?.shippingAddress ?? null
-  const card = detail?.paymentMethod ?? null
-  const status: 'active' | 'paused' | 'cancelled' = sub.status === 'paused' ? 'paused' : sub.status === 'cancelled' ? 'cancelled' : 'active'
-  const editable = status !== 'cancelled'
-
-  const line = contractLines(sub)[0] ?? {}
-  const currency = sub.price_currency ?? 'EUR'
-  const unitPrice = Number(sub.price_amount ?? line.currentPrice ?? 0)
-  const quantity = Number(line.quantity ?? 1)
-  const total = unitPrice * quantity
-  const money = (n: number) => formatCurrency(n, currency)
-  const plan = planTitle(sub)
-  const image = planImage(sub)
-  const nextDate = upcoming[0]?.billingDate ?? sub.next_billing_date
-  const cartridges = cartridgesPerDelivery(sub)
-  const frequency = formatFrequency(sub.frequency_unit, sub.frequency_value)
-
-  const applyPromo = async () => {
-    const code = promo.trim()
-    if (!code) return
-    setApplying(true)
-    try {
-      await subscriptionApi.applyDiscount(contractId, code)
-      showToast(t('subscription:promoApplied'), 'success')
-      setPromo('')
-      load()
-    } catch (e: any) {
-      showToast(e?.message && e.message !== 'session' ? e.message : t('care:errors.generic'), 'error')
-    } finally {
-      setApplying(false)
-    }
-  }
-
-  const resume = async () => {
-    setResuming(true)
-    try {
-      await subscriptionApi.resume(contractId)
-      showToast(t('care:pause.resumed'), 'success')
-      await load()
-    } catch {
-      showToast(t('care:errors.generic'), 'error')
-    } finally {
-      setResuming(false)
-    }
-  }
-
-  const onRescheduled = (o: RescheduleOutcome) => {
-    setSheet(null)
-    showToast(
-      o.kind === 'now' ? t('care:reschedule.doneNow')
-        : o.kind === 'moved' ? t('care:reschedule.doneMoved', { date: formatDate(o.date) })
-          : t('care:reschedule.doneSkipped'),
-      'success',
+  if (state !== 'ready' || !x) {
+    return (
+      <FlowScreen onBack={() => router.back()} bottomSpace={TAB_BAR_SPACE + 12} centered={state !== 'loading'}>
+        {state === 'loading' ? <Card>{[40, 70, 55].map((w, k) => <View key={k} style={{ width: `${w}%`, height: k === 1 ? 32 : 14, borderRadius: 8, backgroundColor: C.line }} />)}</Card> : (
+          <Card>
+            <Text style={s.h3}>{tr(state === 'error' ? 'error_title' : 'no_sub_t')}</Text>
+            <Text style={s.muted}>{tr(state === 'error' ? 'error_text' : 'no_sub_p')}</Text>
+            <Btn label={tr(state === 'error' ? 'retry' : 'back_home')} kind="primary" style={{ alignSelf: 'flex-start' }} onPress={state === 'error' ? load : () => router.back()} />
+          </Card>
+        )}
+      </FlowScreen>
     )
-    load()
   }
 
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'details', label: t('subscription:tabDetails') },
-    { key: 'upcoming', label: t('subscription:tabUpcoming') },
-    { key: 'past', label: past.length ? t('subscription:tabPastCount', { count: past.length }) : t('subscription:tabPast') },
-  ]
+  const paused = x.status === 'PAUSED'
+  const multi = x.lines.length > 1
+  const save = x.oneOff - x.net
+  const perYear = Math.round(12 / x.every) * (x.oneOff - x.netRec)
+  const g = groupOf(subs, i)
+  const a = x.address
+  const ship = [[a.firstName, a.lastName].join(' ').trim(), [a.address1, a.address2].filter(Boolean).join(' '), [a.city, a.zip].filter(Boolean).join(', '), a.country].filter(Boolean).join(' · ')
+  const k = cardState(subs, x)
 
-  // ─── Onglet Détails (P08, P33) ──────────────────────────────
+  /** Code promo et « Retirer » : mêmes messages que le site, confirmation par message. */
+  const applyPromo = async () => {
+    const code = promo.trim(); if (!code) return
+    setApplying('promo')
+    try {
+      await subscriptionApi.promo(x.id, code)
+      log('action_done', { action: 'promo' }, x.id)
+      await load(); setPromo('')
+      showToast(tr('done_promo_h', { code: code.toUpperCase() }), 'success')
+    } catch (e: any) {
+      const r = String(e?.message ?? '')
+      log('action_failed', { action: 'promo', status: e?.appstleStatus ?? null, reason: r.slice(0, 140) }, x.id)
+      showToast(tr(/already applied/i.test(r) ? 'promo_already' : /billing operation/i.test(r) ? 'busy_billing' : e?.appstleStatus === 400 ? (/cannot be applied to subscriptions/i.test(r) ? 'promo_nosub' : 'promo_bad') : 'error_action'), 'error')
+    } finally { setApplying(null) }
+  }
+  const removeDiscount = async (id: string) => {
+    setApplying(id)
+    try {
+      await subscriptionApi.removeDiscount(x.id, id)
+      log('action_done', { action: 'rmdisc', discount: id.split('/').pop() }, x.id)
+      await load()
+      showToast(tr('disc_removed'), 'success')
+    } catch (e: any) {
+      log('action_failed', { action: 'rmdisc', status: e?.appstleStatus ?? null, reason: String(e?.message ?? '').slice(0, 140) }, x.id)
+      showToast(tr('error_action'), 'error')
+    } finally { setApplying(null) }
+  }
 
-  const details = (
-    <>
-      {status === 'active' ? (
-        <View style={[styles.card, styles.nextCard]}>
-          <View style={styles.spread}>
-            <Text style={styles.caps}>{t('care:nextOrder.label').toLocaleUpperCase()}</Text>
-            {upcoming.length > 0 && (
-              <Pressable onPress={() => setSheet('reschedule')} hitSlop={10} accessibilityRole="button">
-                <Text style={styles.link}>{t('care:nextOrder.move')}</Text>
-              </Pressable>
-            )}
-          </View>
-          <Text style={styles.bigDate}>{nextDate ? formatDate(nextDate) : '—'}</Text>
-          <Text style={styles.small}>{t('care:nextOrder.chargedOn', { price: money(total) })}</Text>
-        </View>
-      ) : (
-        <View style={[styles.card, styles.nextCard]}>
-          <Text style={styles.caps}>{t(`subscription:${status === 'paused' ? 'statusPaused' : 'statusCancelled'}`).toLocaleUpperCase()}</Text>
-          <Text style={styles.body}>{t(`subscription:${status === 'paused' ? 'pausedCardBody' : 'cancelledCardBody'}`)}</Text>
-        </View>
-      )}
-
-      <View style={[styles.card, styles.priceCard]}>
-        <PriceRow label={t('subscription:quantity')} value={String(quantity)} />
-        <PriceRow label={t('subscription:price')} value={money(unitPrice)} />
-        <PriceRow label={t('subscription:shipping')} value={money(0)} />
-        <View style={[styles.spread, styles.totalRow]}>
-          <Text style={styles.totalLabel}>{t('subscription:total').toLocaleUpperCase()}</Text>
-          <Text style={styles.totalValue}>{money(total)}</Text>
-        </View>
+  const lines = x.lines.map((l) => (
+    <View key={l.id} style={st.prod}>
+      <Image source={subImg(l.img)} style={st.prodImg} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.strong}>{l.title}</Text>
+        <Text style={s.small}>{tr('line_every', { what: l.variantTitle || plur(l.qty, 'n_item', 'n_items'), n: x.every })}</Text>
       </View>
+      {multi && <Text style={s.strong}>{money(l.price * l.qty, x.currency)}</Text>}
+    </View>
+  ))
+  const refillCard = <Card><Label>{tr('in_refill')}</Label>{lines}</Card>
 
-      <View style={[styles.card, styles.settingsCard]}>
-        <SettingRow
-          label={t('subscription:frequency')}
-          lines={[frequency]}
-          onEdit={editable ? () => setSheet('frequency') : undefined}
-        />
-        <SettingRow
-          label={t('subscription:shippingAddress')}
-          lines={address ? [
-            [address.firstName, address.lastName].filter(Boolean).join(' '),
-            [[address.address1, address.address2].filter(Boolean).join(' '), [address.zip, address.city].filter(Boolean).join(' ')].filter(Boolean).join(', '),
-          ] : [t('subscription:noAddress')]}
-          onEdit={editable ? () => setSheet('address') : undefined}
-        />
-        <SettingRow
-          last
-          label={t('subscription:payment')}
-          lines={card?.lastDigits || card?.maskedNumber
-            ? [t('care:payment.card', { brand: brandName(card.brand), last4: card.lastDigits ?? card.maskedNumber?.slice(-4) })]
-            : [t('care:payment.noCard')]}
-          note={card?.expiryMonth && card?.expiryYear
-            ? t('care:payment.expires', { month: String(card.expiryMonth).padStart(2, '0'), year: card.expiryYear })
-            : undefined}
-          onEdit={editable ? () => setSheet('payment') : undefined}
-        />
-      </View>
-
-      {editable && (
-        <View style={styles.promoRow}>
-          <TextInput
-            style={styles.promoInput}
-            value={promo}
-            onChangeText={setPromo}
-            placeholder={t('subscription:promoPlaceholder')}
-            placeholderTextColor={ds.muted}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            returnKeyType="done"
-            onSubmitEditing={applyPromo}
-            accessibilityLabel={t('subscription:promoCode')}
-          />
-          <PillButton
-            variant="secondary"
-            label={t('subscription:apply')}
-            loading={applying}
-            onPress={applyPromo}
-            style={styles.promoBtn}
-            labelColor={ds.blue}
-          />
-        </View>
-      )}
-
-      {editable && (
-        <View style={styles.manage}>
-          {status === 'paused'
-            ? <PillButton label={t('care:pause.resume')} loading={resuming} onPress={resume} />
-            : <PillButton variant="secondary" label={t('subscription:pause')} onPress={() => setSheet('pause')} style={styles.pauseBtn} />}
-          <Pressable
-            onPress={() => router.push({ pathname: '/cancel-subscription', params: { contractId } })}
-            hitSlop={8}
-            accessibilityRole="button"
-            style={styles.cancelLink}
-          >
-            <Text style={styles.cancelText}>{t('subscription:cancel')}</Text>
-          </Pressable>
-        </View>
-      )}
-    </>
-  )
-
-  // ─── Onglet Prochaines (P19) ────────────────────────────────
-
-  const upcomingTab = upcoming.length === 0 ? (
-    <Text style={styles.caption}>{status === 'active' ? t('care:nextOrder.none') : t('subscription:noUpcomingOrders')}</Text>
-  ) : (
-    <>
-      <View style={[styles.card, styles.listCard]}>
-        {upcoming.map((o, i) => (
-          <View key={o.id ?? i} style={[styles.upRow, i < upcoming.length - 1 && styles.divider]}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.caps}>{t(i === 0 ? 'subscription:upcomingFirst' : 'subscription:upcomingNext').toLocaleUpperCase()}</Text>
-              <Text style={styles.upDate}>{formatDate(o.billingDate)}</Text>
+  return (
+    <FlowScreen onBack={() => router.back()} bottomSpace={TAB_BAR_SPACE + 12}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.blue} />}>
+      {/* En-tête : abonnement, rang de la recharge, prix, prochaine date. */}
+      <View style={{ gap: 20 }}>
+        <View style={{ gap: 8 }}>
+          <Text style={s.small}>{tr('your_sub')} · <Text style={{ color: C.blue }}>{tr('refill_n_of', { n: Math.max(1, x.orders) })}</Text></Text>
+          <Text style={s.h1} accessibilityRole="header">{multi ? multiName(x) : planLines(x).join('\n')}</Text>
+          {multi && <Text style={[s.body]}>{tr('multi_note', { n: x.lines.length })}</Text>}
+          <Text style={s.body}>
+            <Text style={s.strong}>{money(x.net, x.currency)}</Text>
+            {x.off > 0 ? <Text style={s.strike}> {money(x.price, x.currency)}</Text> : null}
+            {!paused && <>{' · '}{tr('next_refill_l')} <Text style={{ color: C.blue, fontFamily: s.strong.fontFamily }}>{fd(x.next)}</Text></>}
+          </Text>
+          <DiscountTags sub={x} />
+          {paused && (
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Pill tone="pause" text={tr('paused_pill')} />
+              <Text style={s.body}>{tr('paused_none')}</Text>
             </View>
-            <Text style={styles.upPrice}>{money(total)}</Text>
+          )}
+        </View>
+        {g && (
+          <View style={st.tgInfo}>
+            <Icon name="box" size={18} />
+            <Text style={[s.small, { color: C.ink, flex: 1 }]}>
+              {tr('tg_with', { names: joinNames(g.filter((j) => j !== i).map((j) => subName(subs, j, g, true))), date: fd(x.next) })}
+            </Text>
           </View>
-        ))}
+        )}
+        <View style={st.acts}>
+          {paused
+            ? <Btn size="act" kind="primary" label={tr('resume')} busy={busyKey === `resume-${i}`} onPress={() => resume(i)} style={{ flex: 1 }} />
+            : <Btn size="act" kind="primary" label={tr('get_now')} onPress={() => open('getnow', i)} style={{ flex: 1 }} />}
+          {!paused && <Btn size="act" label={tr('date')} onPress={() => open('date', i)} style={{ flex: 1 }} />}
+          {!paused && <Btn size="act" label={tr('skip')} onPress={() => open('skip', i)} style={{ flex: 1 }} />}
+          <Btn size="act" label={tr('more')} onPress={() => open('more', i)} style={{ flex: 1 }} />
+        </View>
+        {multi && refillCard}
       </View>
-      <Text style={styles.caption}>
-        {cartridges
-          ? t('subscription:upcomingCaption', { items: t('water:plan.cartridges', { count: cartridges }), frequency: lowerFirst(frequency) })
-          : t('subscription:upcomingCaptionPlain', { frequency: lowerFirst(frequency) })}
-      </Text>
-    </>
-  )
 
-  // ─── Onglet Passées (P20) ───────────────────────────────────
+      {/* Paiement */}
+      <View style={st.section}>
+        <SectionHead title={tr('payment')} sub={tr('payment_p')} />
+        {k.c ? (
+          <>
+            <CreditCard card={k.c} tag={tr('primary')} onPress={() => open('card', i)}
+              status={k.state === 'ok' ? { text: tr('valid'), tone: 'ok' } : k.state === 'soon' ? { text: tr('expires_when', { when: inDays(k.days) }), tone: 'soon' } : { text: tr('expired'), tone: 'expired' }} />
+            <Btn kind="primary" label={tr('update_card')} onPress={() => open('card', i)} style={{ alignSelf: 'flex-start' }} />
+            <Text style={[s.small, { fontSize: 13 }]}>{tr('shop_pay_note')}</Text>
+          </>
+        ) : <Text style={s.muted}>{tr('no_card')}</Text>}
+      </View>
 
-  const pastTab = past.length === 0 ? (
-    <Text style={styles.caption}>{t('subscription:noPastOrders')}</Text>
-  ) : (
-    <>
-      {past.map((o, i) => {
-        const st = pastOrderStatus(o)
-        const items: any[] = Array.isArray(o.variantList) ? o.variantList : []
-        const thumb = items[0]?.image ?? items[0]?.variantImage ?? image
-        return (
-          <View key={o.id ?? i} style={[styles.card, styles.pastCard]}>
-            <View style={styles.pastTop}>
-              {thumb ? <Image source={{ uri: thumb }} style={styles.pastThumb} /> : <View style={styles.pastThumb} />}
-              <View style={{ flex: 1, gap: 3 }}>
-                <Text style={styles.pastTitle} numberOfLines={1}>{plan}</Text>
-                <Text style={styles.small} numberOfLines={1}>
-                  {[o.orderName, o.billingDate ? formatDate(o.billingDate, { day: 'numeric', month: 'short', year: 'numeric' }) : null].filter(Boolean).join(' · ')}
+      {/* Prix membre */}
+      <View style={st.section}>
+        {save > 0 && (
+          <Card>
+            <View style={st.spread}>
+              <Label style={{ color: C.blue }}>{tr('your_member_price')}</Label>
+              <Pill tone="blue" text={`−${pctOff(x.net, x.oneOff)}%`} />
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+              <Text style={st.mpPrice}>{money(x.net, x.currency)}</Text>
+              <Text style={[s.strike, { fontSize: 14 }]}>{money(x.oneOff, x.currency)}</Text>
+              <Text style={s.muted}>{tr('per_refill')}</Text>
+            </View>
+            <Text style={s.muted}>{tr('member_save', { save: money(save, x.currency), year: money(perYear, x.currency), full: money(x.oneOff, x.currency) })}</Text>
+            {x.discounts.map((d) => (
+              <View key={d.id} style={st.tgInfo}>
+                <Icon name="gift" size={18} />
+                <Text style={[s.small, { color: C.ink, flex: 1 }]}>
+                  {tr(!d.known ? 'disc_incl_x' : d.left != null ? (d.left === 1 ? 'disc_incl_1' : 'disc_incl_n') : 'disc_incl', { code: d.title || tr('disc_code'), off: d.known ? money(d.off, x.currency) : '', n: d.left })}
                 </Text>
               </View>
-              <View style={{ alignItems: 'flex-end', gap: 3 }}>
-                <Text style={styles.pastPrice}>{money(Number(o.orderAmount ?? 0))}</Text>
-                <Text style={[styles.pastStatus, { color: st.color }]}>{st.label}</Text>
-              </View>
-            </View>
-            <Pressable
-              onPress={() => setPastOrder(o)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.pastLink, pressed && { opacity: 0.6 }]}
-            >
-              <Text style={styles.link}>{t('subscription:seeDetail')}</Text>
-              <Glyph name="chevron" size={18} color={ds.blue} />
-            </Pressable>
-          </View>
-        )
-      })}
-    </>
-  )
-
-  return (
-    <View style={{ flex: 1, backgroundColor: ds.surface }}>
-      <FlowScreen
-        title={t('subscription:sectionHeading')}
-        onBack={() => router.back()}
-        bottomSpace={TAB_BAR_SPACE + 12}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ds.blue} />}
-      >
-        {detail?.paymentFailedAt && editable ? (
-          <AlertBanner title={t('care:payment.failedTitle')} body={t('care:payment.failedBody')} onPress={() => setSheet('payment')} />
-        ) : null}
-
-        <View style={[styles.card, styles.product]}>
-          {image ? <Image source={{ uri: image }} style={styles.productImage} /> : <View style={styles.productImage} />}
-          <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
-            <Text style={styles.productName} numberOfLines={2}>{sub.product_name ?? line.title ?? plan}</Text>
-            <Text style={styles.productSub} numberOfLines={2}>
-              {[plan, cartridges ? t('water:plan.cartridges', { count: cartridges }) : null].filter(Boolean).join(' · ')}
-            </Text>
-            <StatusBadge status={status} />
-          </View>
-        </View>
-
-        <View style={styles.segment} accessibilityRole="tablist">
-          {tabs.map((tb) => {
-            const active = tab === tb.key
-            return (
-              <Pressable
-                key={tb.key}
-                onPress={() => { if (!active) { Haptics.selectionAsync().catch(() => {}); setTab(tb.key) } }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={[styles.segmentItem, active && styles.segmentActive]}
-              >
-                <Text style={[styles.segmentText, active && styles.segmentTextActive]} numberOfLines={1}>{tb.label}</Text>
-              </Pressable>
-            )
-          })}
-        </View>
-
-        {loading && !detail ? <Skeleton /> : loadError && !detail ? (
-          <View style={{ gap: 12, alignItems: 'center', paddingTop: 12 }}>
-            <Text style={styles.caption}>{t('care:errors.generic')}</Text>
-            <PillButton variant="secondary" label={t('common:retry')} onPress={refresh} style={{ paddingHorizontal: 28 }} />
-          </View>
-        ) : tab === 'details' ? details : tab === 'upcoming' ? upcomingTab : pastTab}
-      </FlowScreen>
-
-      <StaticTabBar active="orders" />
-
-      {sheet === 'frequency' && (
-        <FrequencySheet
-          contractId={contractId}
-          current={sub.frequency_value ?? null}
-          onClose={() => setSheet(null)}
-          onSaved={() => { setSheet(null); showToast(t('subscription:freqUpdated'), 'success'); load() }}
-        />
-      )}
-      {sheet === 'address' && (
-        <AddressSheet
-          contractId={contractId}
-          initial={address}
-          onClose={() => setSheet(null)}
-          onSaved={(addr) => {
-            setSheet(null)
-            setDetail((d) => (d ? { ...d, shippingAddress: addr } : d))
-            showToast(t('subscription:addressUpdated'), 'success')
-            load()
-          }}
-        />
-      )}
-      {sheet === 'reschedule' && (
-        <RescheduleSheet
-          contractId={contractId}
-          upcoming={upcoming}
-          price={money(total)}
-          onClose={() => setSheet(null)}
-          onDone={onRescheduled}
-        />
-      )}
-      {sheet === 'payment' && (
-        <PaymentSheet
-          contractId={contractId}
-          paymentMethod={card}
-          onClose={() => setSheet(null)}
-          onSent={(info) => { setSheet(null); setLinkSent(info) }}
-        />
-      )}
-      {sheet === 'pause' && (
-        <PauseSheet
-          contractId={contractId}
-          source="subscription-detail"
-          onClose={() => setSheet(null)}
-          onPaused={() => {
-            setSheet(null)
-            router.push({ pathname: '/done', params: { kind: 'paused', contractId } })
-          }}
-        />
-      )}
-      {linkSent && (
-        <Sheet
-          icon="mail"
-          title={t('care:result.linkTitle')}
-          message={t(linkSent.alreadySent ? 'care:result.linkAlready' : 'care:result.linkBody', { email: linkSent.email })}
-          onClose={() => setLinkSent(null)}
-          footer={<PillButton label={t('subscription:gotIt')} onPress={() => setLinkSent(null)} />}
-        />
-      )}
-      {pastOrder && (
-        <OrderDetailSheet
-          order={pastOrder}
-          plan={plan}
-          fallbackImage={image}
-          currency={currency}
-          address={address}
-          onClose={() => setPastOrder(null)}
-        />
-      )}
-    </View>
-  )
-}
-
-// ─── Briques ────────────────────────────────────────────────
-
-const lowerFirst = (s: string) => (s ? s.charAt(0).toLocaleLowerCase() + s.slice(1) : s)
-
-function StatusBadge({ status }: { status: 'active' | 'paused' | 'cancelled' }) {
-  const { t } = useTranslation()
-  const c = status === 'active' ? { bg: ds.blueSoft, fg: ds.blue, key: 'statusActive' }
-    : status === 'paused' ? { bg: ds.amberSoft, fg: ds.amber, key: 'statusPaused' }
-      : { bg: ds.fill, fg: ds.muted, key: 'statusCancelled' }
-  return (
-    <View style={[styles.badge, { backgroundColor: c.bg }]}>
-      <Text style={[styles.badgeText, { color: c.fg }]}>{t(`subscription:${c.key}`).toLocaleUpperCase()}</Text>
-    </View>
-  )
-}
-
-function PriceRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.spread}>
-      <Text style={styles.priceLabel}>{label}</Text>
-      <Text style={styles.priceValue}>{value}</Text>
-    </View>
-  )
-}
-
-function SettingRow({ label, lines, note, onEdit, last }: { label: string; lines: string[]; note?: string; onEdit?: () => void; last?: boolean }) {
-  const { t } = useTranslation()
-  return (
-    <View style={[styles.settingRow, !last && styles.divider]}>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text style={styles.caps}>{label.toLocaleUpperCase()}</Text>
-        {lines.filter(Boolean).map((l, i) => <Text key={i} style={styles.settingValue}>{l}</Text>)}
-        {note ? <Text style={styles.small}>{note}</Text> : null}
+            ))}
+          </Card>
+        )}
+        {!multi && refillCard}
       </View>
-      {onEdit && (
-        <Pressable onPress={onEdit} hitSlop={10} accessibilityRole="button" accessibilityLabel={`${t('subscription:modifyShort')} ${label}`}>
-          <Text style={styles.link}>{t('subscription:modifyShort')}</Text>
+
+      {/* Livraison et récapitulatif */}
+      <View style={st.section}>
+        <SectionHead title={tr('delivery')} />
+        <Pressable onPress={() => open('address', i)} style={st.list} accessibilityRole="button">
+          <Icon name="pin" size={22} width={1.8} />
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={[s.strong, { fontSize: 15 }]}>{tr('delivery_address')}</Text>
+            <Text style={[s.small, { fontSize: 13 }]}>{ship}</Text>
+          </View>
+          <Text style={{ color: C.faint, fontSize: 20 }}>›</Text>
         </Pressable>
-      )}
-    </View>
+        <Card style={{ gap: 10 }}>
+          <View style={st.spread}><Text style={s.body}>{tr('subtotal')}</Text><Text style={s.strong}>{money(x.price, x.currency)}</Text></View>
+          <View style={st.spread}><Text style={s.body}>{tr('shipping')}</Text><Text style={s.strong}>{x.delivery > 0 ? money(x.delivery, x.currency) : tr('free')}</Text></View>
+          {x.discounts.map((d) => (
+            <View key={d.id} style={[st.spread, { alignItems: 'flex-start' }]}>
+              <View style={{ flex: 1, gap: 2, alignItems: 'flex-start' }}>
+                <Text style={s.strong}>{d.title || tr('disc_code')}</Text>
+                <Text style={s.small}>{[d.pct != null ? `−${d.pct}%` : '', d.left != null ? plur(d.left, 'disc_left_1', 'disc_left_n') : tr('disc_every')].filter(Boolean).join(' · ')}</Text>
+                <Btn kind="ghost" label={tr('disc_remove')} busy={applying === d.id} onPress={() => removeDiscount(d.id)} style={{ minHeight: 44 }} />
+              </View>
+              <Text style={[s.strong, { color: C.blue }]}>{d.known ? `−${money(d.off, x.currency)}` : tr('disc_on')}</Text>
+            </View>
+          ))}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <TextInput value={promo} onChangeText={setPromo} placeholder={tr('promo_code')} placeholderTextColor={C.muted}
+              autoCapitalize="characters" autoCorrect={false} returnKeyType="done" onSubmitEditing={applyPromo}
+              style={st.input} accessibilityLabel={tr('promo_code')} />
+            <Btn size="sm" label={tr('apply')} busy={applying === 'promo'} onPress={applyPromo} style={{ minHeight: 48 }} />
+          </View>
+          <View style={[st.spread, st.total]}>
+            <Text style={[s.strong, { fontSize: 16 }]}>{tr('total')}</Text>
+            <Text style={[s.strong, { fontSize: 18 }]}>{money(x.net + x.delivery, x.currency)}</Text>
+          </View>
+        </Card>
+      </View>
+    </FlowScreen>
   )
 }
 
-function Skeleton() {
-  const pulse = useRef(new Animated.Value(0.55)).current
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0.55, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-    ]))
-    loop.start()
-    return () => loop.stop()
-  }, [])
-  const bar = (w: number | `${number}%`, h: number) => <View style={{ width: w, height: h, borderRadius: 8, backgroundColor: ds.line }} />
-  return (
-    <Animated.View style={{ gap: 18, opacity: pulse }}>
-      <View style={[styles.card, styles.nextCard]}>{bar(150, 12)}{bar('60%', 32)}{bar('85%', 14)}</View>
-      <View style={[styles.card, styles.priceCard]}>{bar('100%', 14)}{bar('100%', 14)}{bar('100%', 14)}</View>
-    </Animated.View>
-  )
-}
-
-const styles = StyleSheet.create({
-  card: { backgroundColor: ds.raised, borderWidth: 1, borderColor: ds.line, borderRadius: ds.radius.card },
-  spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  divider: { borderBottomWidth: 1, borderBottomColor: ds.line },
-  caps: { fontFamily: typography.fontFamily.semiBold, fontSize: 12, letterSpacing: 0.96, color: ds.muted },
-  link: { fontFamily: typography.fontFamily.medium, fontSize: 15, color: ds.blue },
-  small: { fontFamily: typography.fontFamily.regular, fontSize: 14, lineHeight: 20, color: ds.muted },
-  body: { fontFamily: typography.fontFamily.regular, fontSize: 15, lineHeight: 22, color: ds.body },
-  caption: { fontFamily: typography.fontFamily.regular, fontSize: 14, lineHeight: 20, color: ds.muted, textAlign: 'center' },
-
-  product: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 },
-  productImage: { width: 88, height: 88, borderRadius: 16, backgroundColor: ds.fill },
-  productName: { fontFamily: typography.fontFamily.medium, fontSize: 17, lineHeight: 22, color: ds.ink },
-  productSub: { fontFamily: typography.fontFamily.regular, fontSize: 14, color: ds.muted },
-  badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeText: { fontFamily: typography.fontFamily.semiBold, fontSize: 12, letterSpacing: 0.6 },
-
-  segment: { flexDirection: 'row', padding: 4, borderRadius: 999, backgroundColor: ds.raised, borderWidth: 1, borderColor: ds.line },
-  segmentItem: { flex: 1, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  segmentActive: { backgroundColor: ds.blue },
-  segmentText: { fontFamily: typography.fontFamily.medium, fontSize: 15, color: ds.body },
-  segmentTextActive: { color: '#FFFFFF' },
-
-  nextCard: { padding: 20, gap: 8 },
-  bigDate: { fontFamily: typography.fontFamily.medium, fontSize: 32, lineHeight: 38, letterSpacing: -0.64, color: ds.ink },
-
-  priceCard: { paddingVertical: 18, paddingHorizontal: 20, gap: 10 },
-  priceLabel: { fontFamily: typography.fontFamily.regular, fontSize: 15, color: ds.body },
-  priceValue: { fontFamily: typography.fontFamily.regular, fontSize: 15, color: ds.ink },
-  totalRow: { borderTopWidth: 1, borderTopColor: ds.line, paddingTop: 14, marginTop: 4 },
-  totalLabel: { fontFamily: typography.fontFamily.semiBold, fontSize: 12, letterSpacing: 0.96, color: ds.ink },
-  totalValue: { fontFamily: typography.fontFamily.semiBold, fontSize: 15, color: ds.ink },
-
-  settingsCard: { paddingHorizontal: 20 },
-  settingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
-  settingValue: { fontFamily: typography.fontFamily.regular, fontSize: 16, lineHeight: 22, color: ds.ink },
-
-  promoRow: { flexDirection: 'row', gap: 10 },
-  promoInput: {
-    flex: 1, height: 52, paddingHorizontal: 20, borderRadius: 999, borderWidth: 1, borderColor: ds.line,
-    backgroundColor: ds.raised, fontFamily: typography.fontFamily.regular, fontSize: 16, color: ds.ink,
-  },
-  promoBtn: { minHeight: 52, height: 52, paddingHorizontal: 22 },
-
-  manage: { borderTopWidth: 1, borderTopColor: ds.line, marginTop: 8, paddingTop: 24, gap: 14 },
-  pauseBtn: { minHeight: 52 },
-  cancelLink: { alignSelf: 'center', paddingVertical: 6 },
-  cancelText: { fontFamily: typography.fontFamily.regular, fontSize: 15, color: ds.body, textDecorationLine: 'underline' },
-
-  listCard: { paddingHorizontal: 20 },
-  upRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 18 },
-  upDate: { fontFamily: typography.fontFamily.medium, fontSize: 18, color: ds.ink },
-  upPrice: { fontFamily: typography.fontFamily.medium, fontSize: 15, color: ds.ink },
-
-  pastCard: { paddingHorizontal: 18, paddingTop: 16 },
-  pastTop: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: ds.line },
-  pastThumb: { width: 56, height: 56, borderRadius: 14, borderWidth: 1, borderColor: ds.line, backgroundColor: ds.fill },
-  pastTitle: { fontFamily: typography.fontFamily.medium, fontSize: 16, color: ds.ink },
-  pastPrice: { fontFamily: typography.fontFamily.medium, fontSize: 15, color: ds.ink },
-  pastStatus: { fontFamily: typography.fontFamily.medium, fontSize: 14 },
-  pastLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14 },
+const st = StyleSheet.create({
+  section: { gap: 12, marginTop: 12 },
+  acts: { flexDirection: 'row', gap: 8 },
+  spread: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  tgInfo: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', backgroundColor: C.blueSoft, borderRadius: 16, paddingVertical: 12, paddingHorizontal: 14 },
+  prod: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+  prodImg: { width: 56, height: 56, borderRadius: 14, backgroundColor: C.surface },
+  mpPrice: { fontFamily: s.h1.fontFamily, fontSize: 28, letterSpacing: -0.56, color: C.blue },
+  list: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56, paddingVertical: 14, paddingHorizontal: 18, backgroundColor: C.raised, borderWidth: 1, borderColor: C.line, borderRadius: 24 },
+  input: { flex: 1, minHeight: 48, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 18, fontSize: 15, color: C.ink, backgroundColor: C.raised },
+  total: { paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line },
 })

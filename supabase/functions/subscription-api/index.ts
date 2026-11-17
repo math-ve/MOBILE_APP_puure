@@ -16,6 +16,9 @@ import {
   syncUserSubscriptions, userOwnsContract,
 } from "../_shared/appstle.ts";
 import { checkFilters, dismissFilter, resolveOrphan, setupFilter } from "./filters.ts";
+import {
+  logEvents, OFFERS, portalSubs, setBillingDate, validBillingDate, validFeedback, withRetry,
+} from "./portal.ts";
 
 const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
@@ -73,6 +76,9 @@ Deno.serve(async (req) => {
       const r = await resolveOrphan(supabase, user.id, body);
       return json(r.body, r.status);
     }
+    // Portail (écrans repris du site) : tous les abonnements, et journal des actions.
+    if (action === "portal") return json(await portalSubs(supabase, user.id));
+    if (action === "events") return json(await logEvents(supabase, user.id, body));
 
     const contractId = String(body.contractId ?? "");
     if (!/^\d+$/.test(contractId)) return json({ error: "contractId invalide" }, 400);
@@ -103,22 +109,53 @@ Deno.serve(async (req) => {
       }
       case "update-address": {
         if (!body.address || typeof body.address !== "object") return json({ error: "Adresse manquante" }, 400);
-        return await done(user.id, await appstle(
+        return await done(user.id, await withRetry(() => appstle(
           `/subscription-contracts-update-shipping-address?contractId=${contractId}`,
-          { method: "PUT", body: JSON.stringify(body.address) }));
+          { method: "PUT", body: JSON.stringify(body.address) })));
       }
       case "apply-discount": {
         const code = String(body.discountCode ?? "").trim();
         if (!code || code.length > 64) return json({ error: "Code invalide" }, 400);
-        return await done(user.id, await appstle(
+        return await done(user.id, await withRetry(() => appstle(
           `/subscription-contracts-apply-discount?contractId=${contractId}&discountCode=${encodeURIComponent(code)}`,
-          { method: "PUT" }));
+          { method: "PUT" })));
       }
       case "pause":
       case "resume": {
         const status = action === "pause" ? "PAUSED" : "ACTIVE";
-        return await done(user.id, await appstle(
-          `/subscription-contracts-update-status?contractId=${contractId}&status=${status}`, { method: "PUT" }));
+        const reason = action === "pause" ? validFeedback(body.pauseReason) : null;
+        const extra = reason ? `&pauseReason=${encodeURIComponent(reason)}&pauseFeedback=` : "";
+        return await done(user.id, await withRetry(() => appstle(
+          `/subscription-contracts-update-status?contractId=${contractId}&status=${status}${extra}`, { method: "PUT" })));
+      }
+      // Portail : date de la prochaine recharge (repousser, choisir une date, recevoir maintenant).
+      case "set-date": {
+        const iso = validBillingDate(body.nextBillingDate);
+        if (!iso) return json({ error: "Date invalide" }, 400);
+        return await done(user.id, await setBillingDate(contractId, iso));
+      }
+      case "remove-discount": {
+        const id = String(body.discountId ?? "");
+        if (!/^gid:\/\/shopify\/\w+\/\d+$/.test(id)) return json({ error: "Réduction invalide" }, 400);
+        return await done(user.id, await withRetry(() => appstle(
+          `/subscription-contracts-remove-discount?contractId=${contractId}&discountId=${encodeURIComponent(id)}`,
+          { method: "PUT" })));
+      }
+      // Offre du parcours d'annulation (a, b, c) ; « skip » repousse aussi la recharge d'un cycle.
+      case "offer": {
+        const o = OFFERS[String(body.offer ?? "")];
+        if (!o) return json({ error: "Offre inconnue" }, 400);
+        const res = await withRetry(() => appstle(
+          `/subscription-contracts-apply-discount?contractId=${contractId}&discountCode=${encodeURIComponent(o.code)}`,
+          { method: "PUT" }));
+        if (!res.ok) return appstleError(res);
+        if (body.skipTo != null) {
+          const iso = validBillingDate(body.skipTo);
+          if (!iso) return json({ error: "Date invalide" }, 400);
+          const r2 = await setBillingDate(contractId, iso);
+          if (!r2.ok) return appstleError(r2);
+        }
+        return await done(user.id, res);
       }
       case "retention-discount": {
         const offer = retentionOffer();
@@ -217,13 +254,15 @@ async function onUpcomingOrder(
 }
 
 async function cancel(userId: string, contractId: string, body: Body) {
-  const reasonKey = String(body.reason ?? "");
-  if (!CANCEL_REASONS[reasonKey]) return json({ error: "Motif manquant" }, 400);
+  // Portail : code « motif/sous-motif » comme sur le site ; sinon anciens motifs de l'app.
+  const feedback = validFeedback(body.feedback);
+  const reasonKey = feedback ?? String(body.reason ?? "");
+  if (!feedback && !CANCEL_REASONS[reasonKey]) return json({ error: "Motif manquant" }, 400);
   const comment = typeof body.comment === "string" ? body.comment.trim().substring(0, 900) : "";
 
-  const params = new URLSearchParams({ cancellationFeedback: CANCEL_REASONS[reasonKey] });
-  params.set("cancellationNote", ["Annulé depuis l'app Puure", comment].filter(Boolean).join(" — "));
-  const res = await appstle(`/subscription-contracts/${contractId}?${params}`, { method: "DELETE" });
+  const params = new URLSearchParams({ cancellationFeedback: feedback ?? CANCEL_REASONS[reasonKey] });
+  params.set("cancellationNote", feedback ? comment : ["Annulé depuis l'app Puure", comment].filter(Boolean).join(" — "));
+  const res = await withRetry(() => appstle(`/subscription-contracts/${contractId}?${params}`, { method: "DELETE" }));
   if (!res.ok) return appstleError(res);
 
   await supabase.from("subscriptions_cache")
@@ -265,7 +304,7 @@ async function resync(userId: string) {
 function appstleError(res: { status: number; raw: string }) {
   console.warn("Appstle error", res.status, res.raw);
   let message: string | null = null;
-  try { message = JSON.parse(res.raw)?.message ?? JSON.parse(res.raw)?.title ?? null; } catch { /* brut */ }
+  try { const j = JSON.parse(res.raw); message = j?.message ?? j?.title ?? j?.detail ?? j?.error ?? null; } catch { /* brut */ }
   message = message?.replace(/^.*UserGeneratedError:\s*/, "").trim() || null;
   return json({ error: message ?? "L'action n'a pas pu être effectuée", appstleStatus: res.status }, 502);
 }

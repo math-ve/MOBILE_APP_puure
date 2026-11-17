@@ -42,7 +42,10 @@ export type FilterProposal = {
 /** Filtre lié à un abonnement qui vient d'être résilié. */
 export type OrphanFilter = { filterId: string; name: string; system: string; productTitle: string | null }
 
-export class SubscriptionApiError extends Error {}
+export class SubscriptionApiError extends Error {
+  /** Statut HTTP de notre fonction, et celui d'Appstle quand c'est lui qui a refusé. */
+  constructor(message: string, public status = 0, public appstleStatus: number | null = null) { super(message) }
+}
 
 async function call<T = any>(action: string, payload: Record<string, unknown> = {}): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession()
@@ -54,7 +57,7 @@ async function call<T = any>(action: string, payload: Record<string, unknown> = 
   })
   let json: any = null
   try { json = await res.json() } catch { /* corps vide */ }
-  if (!res.ok || json?.error) throw new SubscriptionApiError(json?.error ?? `HTTP ${res.status}`)
+  if (!res.ok || json?.error) throw new SubscriptionApiError(json?.error ?? `HTTP ${res.status}`, res.status, json?.appstleStatus ?? null)
   return json as T
 }
 
@@ -95,6 +98,19 @@ export const subscriptionApi = {
 
   sendPaymentLink: (contractId: string) =>
     mutate<{ success: boolean; alreadySent: boolean; sentAt: string }>('payment-link', contractId),
+
+  // Portail (écrans repris du site, lib/portal) : erreurs remontées au journal par l'appelant.
+  portal: () => call<{ subs: { dto: any; contract: any }[] }>('portal'),
+  setDate: (contractId: string, nextBillingDate: string) => call('set-date', { contractId, nextBillingDate }),
+  removeDiscount: (contractId: string, discountId: string) => call('remove-discount', { contractId, discountId }),
+  promo: (contractId: string, discountCode: string) => call('apply-discount', { contractId, discountCode }),
+  offer: (contractId: string, offer: string, skipTo?: string) => call('offer', { contractId, offer, ...(skipTo ? { skipTo } : {}) }),
+  pauseFor: (contractId: string, pauseReason: string) => call('pause', { contractId, pauseReason }),
+  resumeSub: (contractId: string) => call('resume', { contractId }),
+  address: (contractId: string, address: Record<string, unknown>) => call('update-address', { contractId, address }),
+  paymentLink: (contractId: string) => call<{ success: boolean; alreadySent: boolean; sentAt: string }>('payment-link', { contractId }),
+  cancelFor: (contractId: string, feedback: string, comment: string) => call('cancel', { contractId, feedback, comment }),
+  events: (payload: Record<string, unknown>) => call('events', payload),
 
   // Filtres créés depuis les abonnements
   filtersCheck: () => call<{ proposals: FilterProposal[]; orphans: OrphanFilter[] }>('filters-check'),
