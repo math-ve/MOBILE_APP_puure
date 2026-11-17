@@ -181,7 +181,7 @@ function Sheets({ sheet, setSheet, subs, cur, email, run, busyKey, showToast }: 
     } else if (/^(skip|date|getnow|address|card)$/.test(k)) {
       log('sheet_open', { sheet: k, route: 'app', ...(inCancel ? { in_cancel: inCancel } : {}) }, S.id)
     }
-    setPick(0); setDay(null)
+    setPick(0); setDay(null); setCalOff(0)
     setSheet({ k, ...(extra ?? {}) } as Sheet)
   }
 
@@ -277,19 +277,20 @@ function Sheets({ sheet, setSheet, subs, cur, email, run, busyKey, showToast }: 
 
     // ── Choisir une date ──
     case 'date': {
-      const base = subs[targets[0]].next
-      const m0 = new Date(base.getFullYear(), base.getMonth() + calOff, 1)
+      const min = sod(new Date(Date.now() + DAY)), max = addM(sod(new Date()), 12)
+      // Date proposée : un mois après aujourd'hui (le site ouvre sur la date actuelle de la
+      // recharge, souvent la dernière date permise pour un abonnement à 12 mois).
+      const def = addM(sod(new Date()), 1)
+      const sel = day || def
+      const m0 = new Date(def.getFullYear(), def.getMonth() + calOff, 1)
       const y = m0.getFullYear(), m = m0.getMonth()
       const first = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate()
-      const min = sod(new Date(Date.now() + DAY)), max = addM(sod(new Date()), 12)
-      const sel = day || sod(base)
       const lang = String(i18n.language || 'en').slice(0, 2)
       const wd = [...Array(7)].map((_, i) => new Intl.DateTimeFormat(lang, { weekday: 'short' }).format(new Date(2024, 0, 1 + i)).slice(0, 2))
       const cells: (Date | null)[] = [...Array(first).fill(null), ...[...Array(n)].map((_, i) => new Date(y, m, i + 1))]
       return (
         <PortalSheet title={tr('date_h')} onClose={close} foot={foot(tr('cancel'), close, tr('confirm'), () => {
-          if (!day) return setSheet(null)
-          const list = targets.map((i) => { const d = new Date(day), nx = subs[i].next; d.setHours(nx.getHours(), nx.getMinutes()); return [i, d] as [number, Date] })
+          const list = targets.map((i) => { const d = new Date(sel), nx = subs[i].next; d.setHours(nx.getHours(), nx.getMinutes()); return [i, d] as [number, Date] })
           moveTo('dodate', list, tr('done_moved_h'), moveMsg(list[0][1], 'date_saved'), moveLog(subs[targets[0]].next, list[0][1]))
         }, { busy: busyKey === 'dodate' })}>
           {sumLine}
@@ -314,7 +315,7 @@ function Sheets({ sheet, setSheet, subs, cur, email, run, busyKey, showToast }: 
             })}
           </View>
           <Text style={[s.muted, { textAlign: 'center' }]}>{tr('date_p')}</Text>
-          {preview(day)}
+          {preview(sel)}
         </PortalSheet>
       )
     }
