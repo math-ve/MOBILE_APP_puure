@@ -582,5 +582,19 @@
     "reply": "Changez votre carte ici : nous vous envoyons un lien sécurisé, pas besoin de passer par Shop Pay."
    }
   }
- }
+ },
+ "c1x_h": "Attendez. Si vous annulez maintenant, vous perdez votre prix membre.",
+ "c1x_p": "Pas encore besoin de nouveaux filtres ? Décalez plutôt votre prochaine recharge. Votre prix reste bloqué.",
+ "c1x_save": "Vous économisez {amount} à chaque recharge.",
+ "c1x_gone": "Annulez et il disparaît : votre prochaine commande repasse à {price}.",
+ "c1x_keep": "Gardez-le et décalez votre prochaine recharge",
+ "c1x_kept": "{price} conservé",
+ "c1x_cta": "Décaler et garder mon prix",
+ "c1x_cancel": "Annuler et perdre mon prix membre",
+ "c1x_plan_tap_1": "1 filtre robinet tous les {m} mois",
+ "c1x_plan_tap_n": "{n} filtres robinet tous les {m} mois",
+ "c1x_plan_shower_1": "1 filtre douche tous les {m} mois",
+ "c1x_plan_shower_n": "{n} filtres douche tous les {m} mois",
+ "c1x_plan_under_1": "1 filtre sous-évier tous les {m} mois",
+ "c1x_plan_under_n": "{n} filtres sous-évier tous les {m} mois"
 }

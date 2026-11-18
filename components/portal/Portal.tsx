@@ -1,16 +1,16 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { Image, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { router } from 'expo-router'
 import { subscriptionApi, SubscriptionApiError } from '../../lib/subscriptionApi'
 import { supabase } from '../../lib/supabase'
 import { fd, money, plur, tr } from '../../lib/portal/i18n'
 import {
-  addM, Cta, DAY, groupOf, joinNames, normalize, OFFERS, skipChoices, sod, Sub, subName, TREE, WHY_MIN, cardState, statesOf,
+  addM, Cta, DAY, groupOf, joinNames, multiName, normalize, OFFERS, pctOff, skipChoices, sod, Sub, subName, TREE, WHY_MIN, cardState, statesOf,
 } from '../../lib/portal/model'
 import { flush, log, setLogCountry } from '../../lib/portal/log'
 import { useToast } from '../../hooks/useToast'
 import i18n from '../../lib/i18n'
-import { Btn, C, DoneView, Icon, InfoLine, Label, Opt, OptCard, PortalSheet, s, SavedBar, SubLine } from './ui'
+import { Btn, C, DoneView, Icon, InfoLine, Label, Opt, OptCard, PortalSheet, s, SavedBar, SubLine, subImg } from './ui'
 
 // Contrôleur du portail : charge les abonnements (subscription-api « portal »),
 // ouvre les fenêtres et exécute les actions comme le site (run() : bouton en
@@ -421,19 +421,60 @@ function Sheets({ sheet, setSheet, subs, cur, email, run, busyKey, showToast }: 
       )
 
     // ── Annulation (c1 → cfinal) ──
+    // Annulation, étape 1 (maquette « Wait. Cancel now… ») : le prix membre qu'on perd,
+    // puis décaler la recharge pour le garder. Le lien du bas continue l'annulation.
     case 'c1': {
       const ch = [1, 2, 3]
+      const save = S.oneOff - S.net
+      const nf = S.filters || 1
+      const plan = S.lines.length > 1 ? multiName(S) : tr(`c1x_plan_${S.kind}_${nf === 1 ? '1' : 'n'}`, { n: nf, m: S.every })
+      const push = () => {
+        const d = addM(S.next, ch[pick])
+        run('doskip', 'doskip', () => subscriptionApi.setDate(S.id, d.toISOString()).then(() => {}),
+          () => ({ h: tr('done_moved_h'), p: tr('moved_to', { date: fd(d) }) }),
+          logAction('doskip', moveLog(S.next, d, ch[pick])), S.id)
+      }
+      const [gonePre, gonePost] = tr('c1x_gone', { price: '\u0001' }).split('\u0001')
       return (
-        <PortalSheet title={tr('c1_h')} onClose={close} foot={foot(tr('cancel_sub'), () => go('c2'), tr('push_back'), () => {
-          const d = addM(S.next, ch[pick])
-          run('doskip', 'doskip', () => subscriptionApi.setDate(S.id, d.toISOString()).then(() => {}),
-            () => ({ h: tr('done_moved_h'), p: tr('moved_to', { date: fd(d) }) }),
-            logAction('doskip', moveLog(S.next, d, ch[pick])), S.id)
-        }, { busy: busyKey === 'doskip' })}>
-          <Text style={s.muted}>{tr('c1_p')}</Text>
-          <SubLine sub={S} />
-          {ch.map((m, i) => <Opt key={m} on={i === pick} onPress={() => setPick(i)} label={plur(m, 'push_1', 'push_n')} />)}
-          <SavedBar sub={S} />
+        <PortalSheet onClose={close}>
+          <Text style={st.c1Title} accessibilityRole="header">{tr('c1x_h')}</Text>
+          <Text style={[s.muted, { marginTop: -4 }]}>{tr('c1x_p')}</Text>
+
+          {/* Le prix membre en jeu */}
+          <View style={st.c1Card}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Image source={subImg(S.img)} style={st.c1Thumb} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={st.c1Caps}>{tr('your_member_price').toLocaleUpperCase()}</Text>
+                <Text style={s.small} numberOfLines={2}>{plan}</Text>
+              </View>
+              {save > 0 ? <View style={st.c1Pill}><Text style={st.c1PillText}>−{pctOff(S.net, S.oneOff)}%</Text></View> : null}
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+              <Text style={st.c1Price}>{money(S.net, S.currency)}</Text>
+              {save > 0 ? <Text style={[s.strike, { fontSize: 17 }]}>{money(S.oneOff, S.currency)}</Text> : null}
+            </View>
+            {save > 0 ? (
+              <>
+                <Text style={[s.strong, { fontSize: 15 }]}>{tr('c1x_save', { amount: money(save, S.currency) })}</Text>
+                <View style={st.c1Rule} />
+                <Text style={[s.small, { color: C.body }]}>
+                  {gonePre}<Text style={[s.strong, { color: C.ink }]}>{money(S.oneOff, S.currency)}</Text>{gonePost}
+                </Text>
+              </>
+            ) : null}
+          </View>
+
+          {/* Décaler pour garder le prix */}
+          <Label>{tr('c1x_keep')}</Label>
+          {ch.map((m, i) => (
+            <Opt key={m} on={i === pick} onPress={() => setPick(i)} label={plur(m, 'push_1', 'push_n')}
+              tag={tr('c1x_kept', { price: money(S.net, S.currency) })} tagMuted />
+          ))}
+          <Btn label={tr('c1x_cta')} kind="primary" block busy={busyKey === 'doskip'} onPress={push} style={{ marginTop: 4 }} />
+          <Pressable onPress={() => go('c2')} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
+            <Text style={st.c1Link}>{tr('c1x_cancel')}</Text>
+          </Pressable>
         </PortalSheet>
       )
     }
@@ -613,6 +654,15 @@ function AddressSheet({ subs, cur, grp, close, run, busy, showToast, inCancel, w
 }
 
 const st = StyleSheet.create({
+  c1Title: { fontFamily: s.h1.fontFamily, fontSize: 24, lineHeight: 29, letterSpacing: -0.48, color: C.ink },
+  c1Card: { borderWidth: 1, borderColor: C.line, borderRadius: 20, padding: 16, gap: 10 },
+  c1Thumb: { width: 48, height: 48, borderRadius: 12, backgroundColor: C.surface },
+  c1Caps: { fontFamily: s.label.fontFamily, fontSize: 12, letterSpacing: 0.6, color: C.ink },
+  c1Pill: { backgroundColor: C.blueSoft, borderRadius: 999, paddingVertical: 5, paddingHorizontal: 10 },
+  c1PillText: { fontFamily: s.label.fontFamily, fontSize: 13, color: C.blue },
+  c1Price: { fontFamily: s.h1.fontFamily, fontSize: 32, lineHeight: 38, letterSpacing: -0.64, color: C.blue },
+  c1Rule: { height: 1, backgroundColor: C.line },
+  c1Link: { fontFamily: s.small.fontFamily, fontSize: 14, color: C.muted, textDecorationLine: 'underline' },
   calHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cal: { flexDirection: 'row', flexWrap: 'wrap' },
   calWd: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 11, fontFamily: s.label.fontFamily, color: C.muted, paddingVertical: 4 },

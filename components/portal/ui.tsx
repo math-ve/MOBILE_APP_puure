@@ -164,12 +164,12 @@ export function SavedBar({ sub }: { sub: Sub }) {
 }
 
 /** Option radio (fond gris, cerclée de bleu une fois choisie). */
-export function Opt({ label, tag, on, onPress }: { label: string; tag?: string; on: boolean; onPress: () => void }) {
+export function Opt({ label, tag, tagMuted, on, onPress }: { label: string; tag?: string; tagMuted?: boolean; on: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[s.opt, on && s.optOn]}>
       <View style={[s.radio, on && s.radioOn]} />
       <Text style={s.optText}>{label}</Text>
-      {tag ? <Text style={s.optTag}>{tag}</Text> : null}
+      {tag ? <Text style={[s.optTag, tagMuted && { color: C.muted, fontFamily: F.regular }]}>{tag}</Text> : null}
     </Pressable>
   )
 }

@@ -582,5 +582,19 @@
     "reply": "Update your card here: we email you a secure link, no need to go through Shop Pay."
    }
   }
- }
+ },
+ "c1x_h": "Wait. Cancel now and you lose your member price.",
+ "c1x_p": "Not ready for more filters yet? Push your next refill back instead. Your price stays locked.",
+ "c1x_save": "You save {amount} on every refill.",
+ "c1x_gone": "Cancel and it's gone: your next order goes back to {price}.",
+ "c1x_keep": "Keep it and push back your next refill",
+ "c1x_kept": "{price} kept",
+ "c1x_cta": "Push back and keep my price",
+ "c1x_cancel": "Cancel and lose my member price",
+ "c1x_plan_tap_1": "1 tap filter every {m} months",
+ "c1x_plan_tap_n": "{n} tap filters every {m} months",
+ "c1x_plan_shower_1": "1 shower filter every {m} months",
+ "c1x_plan_shower_n": "{n} shower filters every {m} months",
+ "c1x_plan_under_1": "1 under-sink filter every {m} months",
+ "c1x_plan_under_n": "{n} under-sink filters every {m} months"
 }

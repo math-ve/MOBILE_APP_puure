@@ -582,5 +582,19 @@
     "reply": "Ändern Sie Ihre Karte hier: Wir mailen Ihnen einen sicheren Link, ohne Umweg über Shop Pay."
    }
   }
- }
+ },
+ "c1x_h": "Moment. Wenn Sie jetzt kündigen, verlieren Sie Ihren Mitgliederpreis.",
+ "c1x_p": "Noch keine neuen Filter nötig? Verschieben Sie stattdessen Ihre nächste Lieferung. Ihr Preis bleibt garantiert.",
+ "c1x_save": "Sie sparen {amount} bei jeder Lieferung.",
+ "c1x_gone": "Kündigen Sie, ist er weg: Ihre nächste Bestellung kostet wieder {price}.",
+ "c1x_keep": "Behalten Sie ihn und verschieben Sie Ihre nächste Lieferung",
+ "c1x_kept": "{price} bleibt",
+ "c1x_cta": "Verschieben und Preis behalten",
+ "c1x_cancel": "Kündigen und Mitgliederpreis verlieren",
+ "c1x_plan_tap_1": "1 Wasserhahnfilter alle {m} Monate",
+ "c1x_plan_tap_n": "{n} Wasserhahnfilter alle {m} Monate",
+ "c1x_plan_shower_1": "1 Duschfilter alle {m} Monate",
+ "c1x_plan_shower_n": "{n} Duschfilter alle {m} Monate",
+ "c1x_plan_under_1": "1 Untertischfilter alle {m} Monate",
+ "c1x_plan_under_n": "{n} Untertischfilter alle {m} Monate"
 }
