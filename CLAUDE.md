@@ -102,6 +102,11 @@ RLS activé sur toutes les tables.
 - `filters.source = subscription` + `subscription_contract_id` / `subscription_variant_id` → pastille « ABO » ; une ligne déjà liée (même filtre supprimé) n'est plus proposée
 - App : vérification à l'arrivée sur « Mon eau » (`lib/filterSync.ts`, 10 min), écran `app/filter-sync.tsx` (un filtre par écran, date de la dernière cartouche pré-remplie = dernière commande + 4 j), feuille « abonnement résilié » sur l'accueil
 - Migrations : `20261029090000_subscription_product_map.sql`, `20261029100000_filters_from_subscriptions.sql`, `20261029110000_subscription_product_map_selling_plan.sql`
+- Règles de correspondance dans `supabase/functions/_shared/productMap.ts` (partagé par subscription-api et sync-subscriptions-daily)
+- **SKU non reconnus** (table `unrecognized_skus`, migration `20261124100000_unrecognized_skus.sql`) :
+  - signalés par filters-check, puis recomptés chaque nuit par le cron 07h30 ;
+  - e-mail de récap aux adresses du secret `UNRECOGNIZED_SKU_EMAIL` (séparées par des virgules ; rien n'est envoyé s'il est vide) ;
+  - traités dans l'admin, page `/skus` : « Associer » ajoute la variante à `subscription_product_map` (source = admin), sans déploiement.
 - Déploiement des fonctions : la CLI locale n'a pas les droits (403) → passer par le MCP Supabase (deploy_edge_function, fichiers `subscription-api/*` + `_shared/*`)
 
 ## Email
