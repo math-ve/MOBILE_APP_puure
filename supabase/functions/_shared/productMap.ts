@@ -10,9 +10,9 @@
 
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// Premier morceau du SKU → système (anciens et nouveaux produits).
+// Premier morceau du SKU → système (anciens et nouveaux produits ; PF = sans plastique).
 const SKU_SYSTEMS: Record<string, string> = {
-  KITTAP: "robinet", T2: "robinet", T2N: "robinet", T2CART: "robinet",
+  KITTAP: "robinet", T2: "robinet", T2N: "robinet", T2CART: "robinet", T2PF: "robinet", T2NPF: "robinet",
   KITSHOWER: "douche", SHOWER: "douche",
   KITQ9: "sous-evier", Q9: "sous-evier",
 };
