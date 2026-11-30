@@ -114,7 +114,7 @@ RLS activé sur toutes les tables.
 ## QR codes de la boîte (liens universels, depuis le 30/11/2026)
 - `https://go.puurefilters.com/guide | /cartridges | /site` ouvrent l'app sur l'accueil si elle est installée, sinon le site (Cloudflare → /pages/app?src=…) puis le store
 - App : `app.json` (ios.associatedDomains, android.intentFilters autoVerify), `app/+native-intent.tsx`, `lib/qrLinks.ts` ; scan compté `qr_opened` {src}. Réglage natif → build requis (pas d'OTA)
-- Fichiers de vérification à servir par Cloudflare : `store/well-known/` (Team ID ZSHLHP7GAS ; empreinte Play App Signing à compléter)
+- Fichiers de vérification à servir par Cloudflare : `store/well-known/` (Team ID ZSHLHP7GAS, empreintes Play + EAS)
 
 ## Email
 - Domaine vérifié: noreply.puurefilters.com
