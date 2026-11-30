@@ -14,8 +14,7 @@ export const SYSTEMS: { type: FilterType; image: any | null }[] = [
   { type: 'robinet', image: require('../../assets/products/tap-system.png') },
   { type: 'douche', image: require('../../assets/products/shower-system.png') },
   { type: 'sous-evier', image: require('../../assets/products/under-sink-system.png') },
-  // Photo à venir : fond neutre en attendant.
-  { type: 'gourde', image: null },
+  { type: 'gourde', image: require('../../assets/products/filter-bottle.png') },
 ]
 
 const GAP = 8
