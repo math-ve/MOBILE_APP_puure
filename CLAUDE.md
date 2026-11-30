@@ -111,6 +111,11 @@ RLS activé sur toutes les tables.
   - traités dans l'admin, page `/skus` : « Associer » ajoute la variante à `subscription_product_map` (source = admin), sans déploiement.
 - Déploiement des fonctions : la CLI locale n'a pas les droits (403) → passer par le MCP Supabase (deploy_edge_function, fichiers `subscription-api/*` + `_shared/*`)
 
+## QR codes de la boîte (liens universels, depuis le 30/11/2026)
+- `https://go.puurefilters.com/guide | /cartridges | /site` ouvrent l'app sur l'accueil si elle est installée, sinon le site (Cloudflare → /pages/app?src=…) puis le store
+- App : `app.json` (ios.associatedDomains, android.intentFilters autoVerify), `app/+native-intent.tsx`, `lib/qrLinks.ts` ; scan compté `qr_opened` {src}. Réglage natif → build requis (pas d'OTA)
+- Fichiers de vérification à servir par Cloudflare : `store/well-known/` (Team ID ZSHLHP7GAS ; empreinte Play App Signing à compléter)
+
 ## Email
 - Domaine vérifié: noreply.puurefilters.com
 - From: noreply@noreply.puurefilters.com

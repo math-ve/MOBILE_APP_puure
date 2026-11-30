@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Platform, AppState } from 'react-native'
 import { Stack, router, usePathname } from 'expo-router'
 import * as Linking from 'expo-linking'
+import { qrSource } from '../lib/qrLinks'
 import * as Notifications from 'expo-notifications'
 import * as Device from 'expo-device'
 import * as SplashScreen from 'expo-splash-screen'
@@ -166,6 +167,9 @@ export default function RootLayout() {
     })
 
     const handleDeepLink = async (url: string) => {
+      // QR code de la boîte (go.puurefilters.com) : app/+native-intent.tsx ouvre l'accueil, ici on compte le scan.
+      const qr = qrSource(url)
+      if (qr) analytics.trackWhenIdentified('qr_opened', { src: qr })
       if (url.includes('auth/callback')) {
         const parsed = Linking.parse(url)
         const token = parsed.queryParams?.token as string

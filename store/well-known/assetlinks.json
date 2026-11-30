@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.puurefilters.mobile",
+      "sha256_cert_fingerprints": [
+        "EMPREINTE_SHA256_SIGNATURE_PLAY_CONSOLE",
+        "18:27:24:6D:CE:30:15:2F:90:7C:31:C1:99:49:58:A9:FE:C3:54:0E:E1:37:AE:EE:41:14:62:23:1D:C1:17:27"
+      ]
+    }
+  }
+]

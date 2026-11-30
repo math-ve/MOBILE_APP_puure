@@ -25,7 +25,10 @@
           "de"
         ],
         "CFBundleDevelopmentRegion": "fr"
-      }
+      },
+      "associatedDomains": [
+        "applinks:go.puurefilters.com"
+      ]
     },
     "android": {
       "package": "com.puurefilters.mobile",
@@ -39,6 +42,33 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "go.puurefilters.com",
+              "pathPrefix": "/guide"
+            },
+            {
+              "scheme": "https",
+              "host": "go.puurefilters.com",
+              "pathPrefix": "/cartridges"
+            },
+            {
+              "scheme": "https",
+              "host": "go.puurefilters.com",
+              "pathPrefix": "/site"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
       ]
     },
     "web": {

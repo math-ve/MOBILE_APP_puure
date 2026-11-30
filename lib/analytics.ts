@@ -177,6 +177,18 @@ export function identify(id: string) {
   if (!flushTimer) flushTimer = setInterval(() => void flush(), FLUSH_INTERVAL_MS)
   if (!appStateSub) appStateSub = AppState.addEventListener('change', onAppStateChange)
   startSession()
+  const waiting = pending
+  pending = []
+  waiting.forEach((e) => track(e.name, e.properties))
+}
+
+// Événements arrivés avant l'identification (ex. QR code qui lance l'app à froid).
+let pending: { name: string; properties: Record<string, unknown> }[] = []
+
+/** Comme track, mais gardé jusqu'à la connexion si personne n'est encore identifié. */
+export function trackWhenIdentified(name: string, properties: Record<string, unknown> = {}) {
+  if (userId) track(name, properties)
+  else pending = [...pending.slice(-9), { name, properties }]
 }
 
 /** Déconnexion : on envoie ce qui reste puis on oublie l'utilisateur. */

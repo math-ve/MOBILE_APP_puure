@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "ZSHLHP7GAS.com.puurefilters.mobile",
+        "appIDs": ["ZSHLHP7GAS.com.puurefilters.mobile"],
+        "paths": ["/guide*", "/cartridges*", "/site*"],
+        "components": [
+          { "/": "/guide*" },
+          { "/": "/cartridges*" },
+          { "/": "/site*" }
+        ]
+      }
+    ]
+  }
+}
