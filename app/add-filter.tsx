@@ -30,11 +30,9 @@ export default function AddFilterScreen() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
-  // Image carrée en points (voir SystemsRow : aspectRatio s'étire sur iPhone).
+  // Deux colonnes : les quatre systèmes sur deux lignes, photo carrée entière à gauche du nom.
   const [typesWidth, setTypesWidth] = useState(0)
-  // Deux colonnes : les quatre systèmes sur deux lignes, images moins hautes que larges.
   const typeWidth = typesWidth > 0 ? Math.floor((typesWidth - 8) / 2) : 0
-  const typeSide = Math.round(typeWidth * 0.6)
 
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null)) }, [])
 
@@ -85,8 +83,8 @@ export default function AddFilterScreen() {
                 accessibilityState={{ checked: on }}
                 style={[styles.typeCard, { width: typeWidth }, on && styles.typeCardOn]}
               >
-                <SystemImage image={s.image} style={[styles.typeImage, { height: typeSide }]} />
-                <Text style={styles.typeLabel}>{t(`water:systems.${s.type}`)}</Text>
+                <SystemImage image={s.image} style={styles.typeImage} />
+                <Text style={styles.typeLabel} numberOfLines={1}>{t(`water:systems.${s.type}`)}</Text>
                 {on && (
                   <View style={styles.check}>
                     <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
@@ -131,11 +129,15 @@ export default function AddFilterScreen() {
 
 const styles = StyleSheet.create({
   types: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 },
-  typeCard: { borderRadius: 20, borderWidth: 1, borderColor: ds.line, backgroundColor: ds.raised, overflow: 'hidden' },
-  typeCardOn: { borderWidth: 2, borderColor: ds.blue },
-  typeImage: { width: '100%' },
-  typeLabel: { paddingVertical: 10, paddingHorizontal: 12, fontFamily: typography.fontFamily.medium, fontSize: 15, color: ds.ink, textAlign: 'center' },
-  check: { position: 'absolute', top: 8, right: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: ds.blue, alignItems: 'center', justifyContent: 'center' },
+  typeCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, padding: 7, paddingRight: 10,
+    borderRadius: 20, borderWidth: 1, borderColor: ds.line, backgroundColor: ds.raised,
+  },
+  // Bordure plus épaisse : marge réduite d'autant pour que rien ne bouge à la sélection.
+  typeCardOn: { borderWidth: 2, borderColor: ds.blue, padding: 6, paddingRight: 9 },
+  typeImage: { width: 56, height: 56, borderRadius: 14 },
+  typeLabel: { flex: 1, fontFamily: typography.fontFamily.medium, fontSize: 15, color: ds.ink },
+  check: { width: 22, height: 22, borderRadius: 11, backgroundColor: ds.blue, alignItems: 'center', justifyContent: 'center' },
   dateBtn: {
     height: 52, paddingHorizontal: 18, borderRadius: 999, borderWidth: 1, borderColor: ds.line, backgroundColor: ds.raised,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
