@@ -5,10 +5,11 @@
 export const QR_HOST = 'go.puurefilters.com'
 
 // Chemin du QR code → source (la même que celle du site : /pages/app?src=…).
+// /guide = boîte, /site = manuel, /cartridges = minuteur.
 const QR_PATHS: Record<string, string> = {
-  '/guide': 'pack-guide',
-  '/cartridges': 'packaging',
-  '/site': 'pack-site',
+  '/guide': 'packaging',
+  '/site': 'manual',
+  '/cartridges': 'minuteur',
 }
 
 /** Source du QR code si l'URL (complète ou chemin seul) en est un, sinon null. */
