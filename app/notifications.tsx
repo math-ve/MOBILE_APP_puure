@@ -57,6 +57,8 @@ export default function NotificationsScreen() {
     let screen = n.data?.screen
     if (typeof screen !== 'string' || !screen) return
     if (screen === '/(tabs)/subscription') screen = '/(tabs)/orders'
+    // « Commande expédiée » : Mon Espace s'ouvre sur ses commandes, pas sur l'abonnement.
+    if (screen === '/(tabs)/orders' && n.data?.type === 'order_shipped') screen = '/(tabs)/orders?view=orders'
     router.push(screen as any)
   }
 

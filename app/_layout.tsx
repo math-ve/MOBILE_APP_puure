@@ -95,6 +95,8 @@ function handleNotificationNavigation(data: Record<string, unknown> | undefined)
     // L'onglet Abonnement a fusionné dans Livraisons (orders). On remappe les
     // anciennes notifications déjà envoyées qui pointent encore vers /subscription.
     if (screen === '/(tabs)/subscription') screen = '/(tabs)/orders'
+    // « Commande expédiée » : Mon Espace s'ouvre sur ses commandes, pas sur l'abonnement.
+    if (screen === '/(tabs)/orders' && data?.type === 'order_shipped') screen = '/(tabs)/orders?view=orders'
     router.push(screen as any)
   }
 }

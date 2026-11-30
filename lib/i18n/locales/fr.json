@@ -85,7 +85,9 @@
     "helpTitle": "Un souci avec une commande ?",
     "helpSub": "Notre équipe vous répond rapidement.",
     "contactSupport": "Contacter le support",
-    "track": "Suivre ma commande"
+    "track": "Suivre ma commande",
+    "tabSubs": "Abonnements",
+    "tabOrders": "Commandes"
   },
   "subscription": {
     "sectionHeading": "Mon abonnement",

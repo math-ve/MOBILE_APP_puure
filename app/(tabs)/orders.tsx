@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Animated, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { router, useFocusEffect } from 'expo-router'
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import AppHeader from '../../components/ds/AppHeader'
 import { AlertBanner } from '../../components/ds/Flow'
 import Glyph from '../../components/ds/Glyph'
+import Segmented from '../../components/ds/Segmented'
 import { Bone, SkeletonGroup } from '../../components/ds/Skeleton'
 import { PortalProvider, usePortal } from '../../components/portal/Portal'
 import { PortalHome } from '../../components/portal/Home'
@@ -17,8 +18,11 @@ import { formatCurrency, formatDateShort } from '../../lib/i18n/format'
 import { ds, typography } from '../../lib/theme'
 import { useToast } from '../../hooks/useToast'
 
-// « Mon Espace » : en haut, la gestion d'abonnement du portail My Puure du site
-// (components/portal), puis les commandes. Squelettes au premier chargement.
+// « Mon Espace » : deux vues au choix, la gestion d'abonnement du portail My
+// Puure du site (components/portal) et les commandes. ?view=orders ouvre les
+// commandes (notification « commande expédiée »). Squelettes au premier chargement.
+
+type Tab = 'subs' | 'orders'
 
 const SUPABASE_URL = 'https://vwlqdrrlggolgdssdwoh.supabase.co'
 
@@ -35,6 +39,9 @@ function OrdersContent() {
   const [subs, setSubs] = useState<any[]>([])
   const [loaded, setLoaded] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const params = useLocalSearchParams<{ view?: string }>()
+  const [view, setView] = useState<Tab>(params.view === 'orders' ? 'orders' : 'subs')
+  useEffect(() => { if (params.view === 'orders' || params.view === 'subs') setView(params.view) }, [params.view])
   const reveal = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
@@ -105,14 +112,14 @@ function OrdersContent() {
       )}
 
       <View style={{ paddingTop: 12 }}>
-        <PortalHome />
+        <Segmented
+          items={[{ key: 'subs', label: t('orders:tabSubs') }, { key: 'orders', label: t('orders:tabOrders') }]}
+          value={view}
+          onChange={setView}
+        />
       </View>
 
-      <View style={styles.sectionHead}>
-        <Text style={styles.h1} accessibilityRole="header">{t('orders:myOrders')}</Text>
-      </View>
-
-      {!loaded ? (
+      {view === 'subs' ? <PortalHome /> : !loaded ? (
         <OrdersSkeleton />
       ) : orders.length === 0 ? (
         <View style={[styles.card, { alignItems: 'center', gap: 6 }]}>
@@ -180,8 +187,6 @@ function OrdersSkeleton() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: ds.surface },
   content: { paddingHorizontal: 20, gap: 18 },
-  h1: { fontFamily: typography.fontFamily.medium, fontSize: 20, lineHeight: 25, color: ds.ink, textAlign: 'center' },
-  sectionHead: { borderTopWidth: 1, borderTopColor: ds.line, marginTop: 8, paddingTop: 28 },
   card: {
     backgroundColor: ds.raised, borderWidth: 1, borderColor: ds.line, borderRadius: ds.radius.card,
     paddingVertical: 16, paddingHorizontal: 18, gap: 14,

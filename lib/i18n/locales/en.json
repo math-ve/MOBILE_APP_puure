@@ -85,7 +85,9 @@
     "helpTitle": "A problem with an order?",
     "helpSub": "Our team replies quickly.",
     "contactSupport": "Contact support",
-    "track": "Track my order"
+    "track": "Track my order",
+    "tabSubs": "Subscriptions",
+    "tabOrders": "Orders"
   },
   "subscription": {
     "sectionHeading": "My subscription",
