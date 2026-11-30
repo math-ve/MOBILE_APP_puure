@@ -58,6 +58,14 @@ export const SOON_DAYS = 7
 // Durée de vie d'une cartouche, identique pour tous les systèmes Puure.
 export const CARTRIDGE_LIFESPAN_DAYS = 90
 
+/** Nom proposé pour un nouveau filtre, sans doublon avec les existants (« Filtre robinet 2 »). */
+export function uniqueFilterName(base: string, names: string[]): string {
+  if (!names.includes(base)) return base
+  let n = 2
+  while (names.includes(`${base} ${n}`)) n += 1
+  return `${base} ${n}`
+}
+
 export async function loadWater(): Promise<{ userId: string; filters: WaterFilter[] } | null> {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null

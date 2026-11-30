@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useTranslation } from 'react-i18next'
@@ -10,7 +10,7 @@ import PillButton from '../components/ds/PillButton'
 import Sheet from '../components/ds/Sheet'
 import Glyph from '../components/ds/Glyph'
 import { SYSTEMS, SystemImage } from '../components/water/SystemsRow'
-import { addFilter, FilterType } from '../lib/water'
+import { addFilter, FilterType, loadWater, uniqueFilterName } from '../lib/water'
 import { supabase } from '../lib/supabase'
 import i18n from '../lib/i18n'
 import { formatDate } from '../lib/i18n/format'
@@ -35,6 +35,15 @@ export default function AddFilterScreen() {
   const typeWidth = typesWidth > 0 ? Math.floor((typesWidth - 8) / 2) : 0
 
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null)) }, [])
+
+  // Nom automatique selon le type (« Filtre douche », « Filtre douche 2 »…), tant que le client n'y a pas touché.
+  const [names, setNames] = useState<string[]>([])
+  const nameEdited = useRef(false)
+  useEffect(() => { loadWater().then((w) => setNames((w?.filters ?? []).map((f) => f.product_name))) }, [])
+  useEffect(() => {
+    if (!nameEdited.current) setName(uniqueFilterName(t(`water:sync.names.${type}`), names))
+  }, [type, names, t])
+  const editName = (value: string) => { nameEdited.current = true; setName(value) }
 
   const pickDate = () => {
     if (Platform.OS === 'android') {
@@ -68,7 +77,7 @@ export default function AddFilterScreen() {
         <PillButton variant="quiet" label={t('common:cancel')} onPress={() => router.back()} />
       </>}
     >
-      <Field label={t('water:add.name')} value={name} onChangeText={setName} placeholder={t('water:add.namePlaceholder')} returnKeyType="next" />
+      <Field label={t('water:add.name')} value={name} onChangeText={editName} placeholder={t('water:add.namePlaceholder')} returnKeyType="next" />
 
       <View style={{ gap: 8 }}>
         <FieldLabel>{t('water:add.type')}</FieldLabel>

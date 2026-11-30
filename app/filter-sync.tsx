@@ -12,7 +12,7 @@ import { SYSTEMS, SystemImage } from '../components/water/SystemsRow'
 import AboPill from '../components/water/AboPill'
 import { getPendingProposals, markProposalDone, postponeProposals } from '../lib/filterSync'
 import { FilterProposal, Household, subscriptionApi } from '../lib/subscriptionApi'
-import { loadWater } from '../lib/water'
+import { loadWater, uniqueFilterName } from '../lib/water'
 import { track } from '../lib/analytics'
 import i18n from '../lib/i18n'
 import { formatDate } from '../lib/i18n/format'
@@ -70,14 +70,7 @@ export default function FilterSyncScreen() {
   const frequencyUnit = step.frequency.unit.startsWith('year') ? 'month' : step.frequency.unit.replace(/s$/, '')
   const frequency = t(`subscription:frequency_${frequencyUnit}`, { count: frequencyMonths })
 
-  /** Nom proposé, sans doublon avec les filtres existants (« Filtre robinet 2 »). */
-  const filterName = () => {
-    const base = t(`water:sync.names.${step.system}`)
-    if (!names.includes(base)) return base
-    let n = 2
-    while (names.includes(`${base} ${n}`)) n += 1
-    return `${base} ${n}`
-  }
+  const filterName = () => uniqueFilterName(t(`water:sync.names.${step.system}`), names)
 
   const next = () => {
     markProposalDone(step)
