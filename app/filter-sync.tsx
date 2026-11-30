@@ -11,7 +11,7 @@ import Glyph from '../components/ds/Glyph'
 import { SYSTEMS, SystemImage } from '../components/water/SystemsRow'
 import AboPill from '../components/water/AboPill'
 import { getPendingProposals, markProposalDone, postponeProposals } from '../lib/filterSync'
-import { FilterProposal, subscriptionApi } from '../lib/subscriptionApi'
+import { FilterProposal, Household, subscriptionApi } from '../lib/subscriptionApi'
 import { loadWater } from '../lib/water'
 import { track } from '../lib/analytics'
 import i18n from '../lib/i18n'
@@ -20,9 +20,12 @@ import { ds, typography } from '../lib/theme'
 import { useToast } from '../hooks/useToast'
 
 // « Vos filtres Puure » : un écran par filtre déduit des abonnements du
-// client. Seule question posée : la date de la dernière cartouche (pré-remplie
-// avec la livraison estimée de la dernière commande). La durée de vie vient de
-// l'abonnement, calculée côté serveur.
+// client ou de ses achats ponctuels. Question posée : la date de la dernière
+// cartouche (pré-remplie avec la livraison estimée). La durée de vie vient de
+// l'abonnement ou de la commande, calculée côté serveur ; pour un achat
+// ponctuel qui ne la donne pas, l'app demande en plus la taille du foyer.
+
+const HOUSEHOLDS: Household[] = ['solo', 'family', 'large']
 
 const DAY_MS = 86400000
 
@@ -44,6 +47,7 @@ export default function FilterSyncScreen() {
   const [dateSheet, setDateSheet] = useState(false)
   const [busy, setBusy] = useState<'confirm' | 'dismiss' | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [household, setHousehold] = useState<Household | null>(null)
   const [names, setNames] = useState<string[]>([])
   const fade = useRef(new Animated.Value(1)).current
 
@@ -56,10 +60,12 @@ export default function FilterSyncScreen() {
   if (!step) return null
 
   const system = SYSTEMS.find((s) => s.type === step.system)
-  const months = Math.round(step.lifespanDays / 30.44)
-  const lifespan = step.lifespanDays < 45
-    ? t('water:sync.lifespanWeeks', { count: Math.round(step.lifespanDays / 7) })
-    : t('water:sync.lifespanMonths', { count: months })
+  const isOrder = step.source === 'order'
+  const options = step.lifespanOptions ?? null
+  const lifespanDays = options ? (household ? options[household] : null) : step.lifespanDays
+  const lifespan = lifespanDays == null ? null : lifespanDays < 45
+    ? t('water:sync.lifespanWeeks', { count: Math.round(lifespanDays / 7) })
+    : t('water:sync.lifespanMonths', { count: Math.round(lifespanDays / 30.44) })
   const frequencyMonths = step.frequency.unit.startsWith('year') ? step.frequency.value * 12 : step.frequency.value
   const frequencyUnit = step.frequency.unit.startsWith('year') ? 'month' : step.frequency.unit.replace(/s$/, '')
   const frequency = t(`subscription:frequency_${frequencyUnit}`, { count: frequencyMonths })
@@ -80,6 +86,7 @@ export default function FilterSyncScreen() {
     Animated.timing(fade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => {
       setIndex(index + 1)
       setDate(parseDay(following.suggestedDate))
+      setHousehold(null)
       setError(null)
       Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }).start()
     })
@@ -90,9 +97,9 @@ export default function FilterSyncScreen() {
     setError(null)
     try {
       const name = filterName()
-      await subscriptionApi.setupFilter(step, toDay(date), name)
+      await subscriptionApi.setupFilter(step, toDay(date), name, household ?? undefined)
       setNames((list) => [...list, name])
-      track('filter_added', { filter_type: step.system, source: 'subscription' })
+      track('filter_added', { filter_type: step.system, source: isOrder ? 'order' : 'subscription' })
       showToast(t('water:sync.added'), 'success')
       next()
     } catch {
@@ -134,7 +141,7 @@ export default function FilterSyncScreen() {
       onBack={later}
       actions={<>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <PillButton label={t('water:sync.confirm')} loading={busy === 'confirm'} disabled={!!busy} onPress={confirm} />
+        <PillButton label={t('water:sync.confirm')} loading={busy === 'confirm'} disabled={!!busy || lifespanDays == null} onPress={confirm} />
         <PillButton variant="secondary" label={t('water:sync.notOwned')} loading={busy === 'dismiss'} disabled={!!busy} onPress={dismiss} />
         <PillButton variant="quiet" label={t('water:sync.later')} onPress={later} />
       </>}
@@ -145,15 +152,45 @@ export default function FilterSyncScreen() {
           {system ? <SystemImage image={system.image} style={styles.image} /> : null}
           <View style={styles.titleRow}>
             <Text style={styles.title} accessibilityRole="header">{t(`water:sync.names.${step.system}`)}</Text>
-            <AboPill />
+            {isOrder ? null : <AboPill />}
           </View>
-          <Text style={styles.intro}>{t('water:sync.intro')}</Text>
+          <Text style={styles.intro}>{t(isOrder ? 'water:sync.introOrder' : 'water:sync.intro')}</Text>
         </View>
 
+        {options ? (
+          <View style={{ gap: 8 }}>
+            <FieldLabel>{t('water:sync.household')}</FieldLabel>
+            <View style={styles.houses} accessibilityRole="radiogroup">
+              {HOUSEHOLDS.map((h) => {
+                const on = household === h
+                return (
+                  <Pressable
+                    key={h}
+                    onPress={() => setHousehold(h)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    style={[styles.house, on && styles.houseOn]}
+                  >
+                    <Text style={[styles.houseLabel, on && styles.houseLabelOn]} numberOfLines={1}>{t(`water:sync.houses.${h}`)}</Text>
+                    <Text style={styles.houseSub} numberOfLines={1}>{t(`water:sync.houses.${h}_sub`)}</Text>
+                  </Pressable>
+                )
+              })}
+            </View>
+          </View>
+        ) : null}
+
         <InfoCard rows={[
-          { label: t('water:sync.subscription'), value: step.productTitle },
-          { label: t('water:sync.delivery'), value: t('water:sync.deliveryValue', { count: step.cartridgesPerDelivery, frequency: frequency.toLowerCase() }) },
-          { label: t('water:sync.lifespan'), value: lifespan, strong: true },
+          ...(isOrder ? [
+            { label: t('water:sync.order'), value: step.orderNumber && step.orderDate
+              ? t('water:sync.orderValue', { number: step.orderNumber, date: formatDate(parseDay(step.orderDate), { day: 'numeric', month: 'long' }) })
+              : step.productTitle },
+            { label: t('water:sync.received'), value: t('water:sync.receivedValue', { count: step.cartridgesPerDelivery }) },
+          ] : [
+            { label: t('water:sync.subscription'), value: step.productTitle },
+            { label: t('water:sync.delivery'), value: t('water:sync.deliveryValue', { count: step.cartridgesPerDelivery, frequency: frequency.toLowerCase() }) },
+          ]),
+          ...(lifespan ? [{ label: t('water:sync.lifespan'), value: lifespan, strong: true }] : []),
         ]} />
 
         <View style={{ gap: 8 }}>
@@ -162,7 +199,7 @@ export default function FilterSyncScreen() {
             <Text style={styles.dateText}>{formatDate(date, { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
             <Glyph name="calendar" size={18} color={ds.blue} />
           </Pressable>
-          <Text style={styles.hint}>{t('water:sync.hint')}</Text>
+          <Text style={styles.hint}>{t(isOrder ? 'water:sync.hintOrder' : 'water:sync.hint')}</Text>
         </View>
       </Animated.View>
 
@@ -200,6 +237,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
   dateText: { fontFamily: typography.fontFamily.regular, fontSize: 16, color: ds.ink },
+  houses: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 18, backgroundColor: ds.fill },
+  house: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 14 },
+  houseOn: { backgroundColor: ds.raised, shadowColor: '#0C1639', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  houseLabel: { fontFamily: typography.fontFamily.medium, fontSize: 14, color: ds.body },
+  houseLabelOn: { color: ds.ink },
+  houseSub: { fontFamily: typography.fontFamily.regular, fontSize: 12, color: ds.muted },
   hint: { fontFamily: typography.fontFamily.regular, fontSize: 13, lineHeight: 18, color: ds.muted, paddingHorizontal: 4 },
   error: { fontFamily: typography.fontFamily.regular, fontSize: 14, color: ds.red, textAlign: 'center', marginBottom: 6 },
 })

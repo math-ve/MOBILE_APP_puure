@@ -11,6 +11,7 @@
 
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { linesOf, MAP_COLUMNS, type Line, type MapRow, recordUnrecognized, rowsFor, systemOfSku } from "../_shared/productMap.ts";
+import { orderProposals } from "./orderFilters.ts";
 
 const DAY_MS = 86400000;
 // Délai interne paiement → colis reçu (brief produit du 3 nov. 2026), pour pré-remplir la date.
@@ -34,6 +35,12 @@ export type FilterProposal = {
   frequency: { value: number; unit: string };
   lifespanDays: number;
   suggestedDate: string;
+  // Achat ponctuel (orderFilters.ts) : contractId = « order:<id> ».
+  source?: "order";
+  orderId?: string;
+  orderNumber?: string | null;
+  orderDate?: string;
+  lifespanOptions?: Record<string, number> | null;
 };
 
 export type OrphanFilter = { filterId: string; name: string; system: string; productTitle: string | null };
@@ -80,7 +87,9 @@ async function suggestedDate(supabase: SupabaseClient, userId: string, sub: any,
 }
 
 /** Filtres à créer (lignes d'abonnement sans filtre lié) et filtres liés à un abonnement résilié. */
-export async function checkFilters(supabase: SupabaseClient, userId: string, systems: string[] = [...LEGACY_SYSTEMS]) {
+export async function checkFilters(
+  supabase: SupabaseClient, userId: string, systems: string[] = [...LEGACY_SYSTEMS], withOrders = false,
+) {
   const [{ data: subs }, { data: linked }, { data: dismissed }] = await Promise.all([
     supabase.from("subscriptions_cache")
       .select("appstle_subscription_id, user_id, status, frequency_value, frequency_unit, next_billing_date, contract_details_json")
@@ -125,6 +134,11 @@ export async function checkFilters(supabase: SupabaseClient, userId: string, sys
         });
       }
     }
+  }
+  // Achats ponctuels : seulement pour les apps qui savent les afficher (body.orders).
+  if (withOrders) {
+    const subscribed = new Set<string>(running.flatMap((s: any) => linesOf(s).flatMap((l) => rowsFor(mapRows, l).map((m) => m.system))));
+    proposals.push(...await orderProposals(supabase, userId, { systems, subscribed }));
   }
   proposals.sort((a, b) => SYSTEMS.indexOf(a.system as any) - SYSTEMS.indexOf(b.system as any));
 

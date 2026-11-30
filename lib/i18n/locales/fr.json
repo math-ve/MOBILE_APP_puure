@@ -821,7 +821,23 @@
       "orphanDelete": "Supprimer le filtre",
       "orphanKeep": "Garder le filtre",
       "orphanDeleted": "Filtre supprimé",
-      "orphanKept": "Filtre conservé"
+      "orphanKept": "Filtre conservé",
+      "introOrder": "D'après votre commande, voici un filtre à suivre dans l'app.",
+      "order": "Commande",
+      "orderValue": "{{number}} du {{date}}",
+      "received": "Reçu",
+      "receivedValue_one": "{{count}} cartouche",
+      "receivedValue_other": "{{count}} cartouches",
+      "household": "Combien de personnes à la maison ?",
+      "houses": {
+        "solo": "1 personne",
+        "solo_sub": "juste moi",
+        "family": "2 à 4 personnes",
+        "family_sub": "couple, famille",
+        "large": "5 ou plus",
+        "large_sub": "grand foyer"
+      },
+      "hintOrder": "Estimée d'après la date de votre commande. Changez-la si besoin."
     }
   },
   "trackingDs": {

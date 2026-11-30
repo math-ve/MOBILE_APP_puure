@@ -821,7 +821,23 @@
       "orphanDelete": "Remove the filter",
       "orphanKeep": "Keep the filter",
       "orphanDeleted": "Filter removed",
-      "orphanKept": "Filter kept"
+      "orphanKept": "Filter kept",
+      "introOrder": "Based on your order, here is a filter to track in the app.",
+      "order": "Order",
+      "orderValue": "{{number}} on {{date}}",
+      "received": "Received",
+      "receivedValue_one": "{{count}} cartridge",
+      "receivedValue_other": "{{count}} cartridges",
+      "household": "How many people at home?",
+      "houses": {
+        "solo": "1 person",
+        "solo_sub": "just me",
+        "family": "2 to 4 people",
+        "family_sub": "couple, family",
+        "large": "5 or more",
+        "large_sub": "big household"
+      },
+      "hintOrder": "Estimated from your order date. Change it if needed."
     }
   },
   "trackingDs": {

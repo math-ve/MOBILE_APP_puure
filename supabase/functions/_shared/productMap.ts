@@ -32,15 +32,20 @@ export function systemOfSku(sku: string | null): string | null {
  * Correspondance déduite du SKU (nommage 2026 : système et « nCART » obligatoires ;
  * gourde : « nREFILL », ou nombre seul en fin de BOTTLEREFILL-ADV-3).
  */
-function rowFromSku(line: Line): MapRow | null {
-  const system = systemOfSku(line.sku);
-  const parts = String(line.sku ?? "").toUpperCase().split("-");
+export function cartridgesOfSku(sku: string | null): number | null {
+  const parts = String(sku ?? "").toUpperCase().split("-");
   const cart = parts.map((p) => /^(\d+)(?:CART|REFILLS?)$/.exec(p)).find(Boolean)
     ?? (parts[0] === "BOTTLEREFILL" ? /^(\d+)$/.exec(parts[parts.length - 1]) : null);
-  if (!system || !cart || Number(cart[1]) < 1) return null;
+  return cart && Number(cart[1]) >= 1 ? Number(cart[1]) : null;
+}
+
+function rowFromSku(line: Line): MapRow | null {
+  const system = systemOfSku(line.sku);
+  const carts = cartridgesOfSku(line.sku);
+  if (!system || !carts) return null;
   return {
     variant_id: line.variantId, selling_plan_id: "", system,
-    cartridges_per_delivery: Number(cart[1]), lifespan_months: null, product_title: line.title,
+    cartridges_per_delivery: carts, lifespan_months: null, product_title: line.title,
   };
 }
 

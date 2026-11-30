@@ -38,7 +38,16 @@ export type FilterProposal = {
   lifespanDays: number
   /** Date de livraison estimée de la dernière commande (AAAA-MM-JJ). */
   suggestedDate: string
+  /** Achat ponctuel : contractId = « order:<id> », pas d'abonnement. */
+  source?: 'order'
+  orderId?: string
+  orderNumber?: string | null
+  orderDate?: string
+  /** Durée selon le foyer quand la commande ne la donne pas (jours) ; sinon null. */
+  lifespanOptions?: Record<Household, number> | null
 }
+
+export type Household = 'solo' | 'family' | 'large'
 
 /** Filtre lié à un abonnement qui vient d'être résilié. */
 export type OrphanFilter = { filterId: string; name: string; system: string; productTitle: string | null }
@@ -114,13 +123,19 @@ export const subscriptionApi = {
   events: (payload: Record<string, unknown>) => call('events', payload),
 
   // Filtres créés depuis les abonnements
-  // systems : le serveur ne propose que les systèmes que cette version sait afficher.
-  filtersCheck: () => call<{ proposals: FilterProposal[]; orphans: OrphanFilter[] }>('filters-check', { systems: FILTER_TYPES }),
-  setupFilter: (p: FilterProposal, installedAt: string, name: string) =>
-    call<{ success: boolean; filterId: string; lifespanDays: number }>('filters-setup', {
-      contractId: p.contractId, variantId: p.variantId, system: p.system, installedAt, name,
-    }),
+  // systems / orders : le serveur ne propose que ce que cette version sait afficher.
+  filtersCheck: () => call<{ proposals: FilterProposal[]; orphans: OrphanFilter[] }>('filters-check', { systems: FILTER_TYPES, orders: true }),
+  setupFilter: (p: FilterProposal, installedAt: string, name: string, household?: Household) =>
+    p.source === 'order'
+      ? call<{ success: boolean; filterId: string; lifespanDays: number }>('filters-setup-order', {
+        orderId: p.orderId, system: p.system, installedAt, name, household,
+      })
+      : call<{ success: boolean; filterId: string; lifespanDays: number }>('filters-setup', {
+        contractId: p.contractId, variantId: p.variantId, system: p.system, installedAt, name,
+      }),
   dismissFilter: (p: FilterProposal) =>
-    call('filters-dismiss', { contractId: p.contractId, variantId: p.variantId, system: p.system }),
+    p.source === 'order'
+      ? call('filters-dismiss-order', { orderId: p.orderId, system: p.system })
+      : call('filters-dismiss', { contractId: p.contractId, variantId: p.variantId, system: p.system }),
   resolveOrphan: (filterId: string, decision: 'delete' | 'keep') => call('filters-orphan', { filterId, decision }),
 }

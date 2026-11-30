@@ -821,7 +821,23 @@
       "orphanDelete": "Filter entfernen",
       "orphanKeep": "Filter behalten",
       "orphanDeleted": "Filter entfernt",
-      "orphanKept": "Filter behalten"
+      "orphanKept": "Filter behalten",
+      "introOrder": "Laut Ihrer Bestellung ist das ein Filter, den Sie in der App verfolgen können.",
+      "order": "Bestellung",
+      "orderValue": "{{number}} vom {{date}}",
+      "received": "Erhalten",
+      "receivedValue_one": "{{count}} Kartusche",
+      "receivedValue_other": "{{count}} Kartuschen",
+      "household": "Wie viele Personen im Haushalt?",
+      "houses": {
+        "solo": "1 Person",
+        "solo_sub": "nur ich",
+        "family": "2 bis 4 Personen",
+        "family_sub": "Paar, Familie",
+        "large": "5 oder mehr",
+        "large_sub": "großer Haushalt"
+      },
+      "hintOrder": "Geschätzt anhand Ihres Bestelldatums. Ändern Sie es bei Bedarf."
     }
   },
   "trackingDs": {

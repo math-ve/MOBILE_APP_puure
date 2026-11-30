@@ -16,6 +16,7 @@ import {
   syncUserSubscriptions, userOwnsContract,
 } from "../_shared/appstle.ts";
 import { checkFilters, clientSystems, dismissFilter, resolveOrphan, setupFilter } from "./filters.ts";
+import { dismissOrderFilter, setupOrderFilter } from "./orderFilters.ts";
 import {
   logEvents, OFFERS, portalSubs, setBillingDate, validBillingDate, validFeedback, withRetry,
 } from "./portal.ts";
@@ -70,7 +71,16 @@ Deno.serve(async (req) => {
     // Filtres à créer depuis les abonnements / liés à un abonnement résilié.
     if (action === "filters-check") {
       await resync(user.id);
-      return json(await checkFilters(supabase, user.id, clientSystems(body)));
+      return json(await checkFilters(supabase, user.id, clientSystems(body), body.orders === true));
+    }
+    // Filtre issu d'un achat ponctuel : la commande est vérifiée dans orders_cache (user_id).
+    if (action === "filters-setup-order") {
+      const r = await setupOrderFilter(supabase, user.id, body);
+      return json(r.body, r.status);
+    }
+    if (action === "filters-dismiss-order") {
+      const r = await dismissOrderFilter(supabase, user.id, body);
+      return json(r.body, r.status);
     }
     if (action === "filters-orphan") {
       const r = await resolveOrphan(supabase, user.id, body);
