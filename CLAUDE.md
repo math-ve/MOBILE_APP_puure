@@ -19,7 +19,7 @@ puure-mobile-v2/            ← app React Native (maquette Puure DS, 42 écrans 
     _layout.tsx             ← root layout, deep links, Stack des écrans hors onglets
     (auth)/login.tsx        ← P01 e-mail (vidéo) → P02 code 6 chiffres
     (auth)/notifications-intro.tsx ← P03
-    (tabs)/                 ← 3 onglets : Mon eau (index), Commandes (orders), Support (support)
+    (tabs)/                 ← 3 onglets : Mon eau (index), Mon Espace (orders : vues Abonnements / Commandes, ?view=orders), Support (support)
     subscription-detail.tsx ← P08/P19/P20/P33, barre d'onglets fixe (StaticTabBar « Commandes »)
     tracking.tsx, tracking-history.tsx ← P11/P15/P17, P16
     cancel-subscription.tsx ← P27 → P30, P37 → P39, confirmation P22 en feuille
