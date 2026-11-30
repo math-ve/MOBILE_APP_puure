@@ -15,6 +15,7 @@ const SKU_SYSTEMS: Record<string, string> = {
   KITTAP: "robinet", T2: "robinet", T2N: "robinet", T2CART: "robinet", T2PF: "robinet", T2NPF: "robinet",
   KITSHOWER: "douche", SHOWER: "douche",
   KITQ9: "sous-evier", Q9: "sous-evier",
+  FILTERBOTTLE: "gourde", BOTTLEREFILL: "gourde",
 };
 
 export type Line = {
@@ -27,10 +28,15 @@ export function systemOfSku(sku: string | null): string | null {
   return SKU_SYSTEMS[String(sku ?? "").toUpperCase().split("-")[0]] ?? null;
 }
 
-/** Correspondance déduite du SKU (nommage 2026 : système et « nCART » obligatoires). */
+/**
+ * Correspondance déduite du SKU (nommage 2026 : système et « nCART » obligatoires ;
+ * gourde : « nREFILL », ou nombre seul en fin de BOTTLEREFILL-ADV-3).
+ */
 function rowFromSku(line: Line): MapRow | null {
   const system = systemOfSku(line.sku);
-  const cart = String(line.sku ?? "").toUpperCase().split("-").map((p) => /^(\d+)CART$/.exec(p)).find(Boolean);
+  const parts = String(line.sku ?? "").toUpperCase().split("-");
+  const cart = parts.map((p) => /^(\d+)(?:CART|REFILLS?)$/.exec(p)).find(Boolean)
+    ?? (parts[0] === "BOTTLEREFILL" ? /^(\d+)$/.exec(parts[parts.length - 1]) : null);
   if (!system || !cart || Number(cart[1]) < 1) return null;
   return {
     variant_id: line.variantId, selling_plan_id: "", system,

@@ -15,7 +15,15 @@ import { linesOf, MAP_COLUMNS, type Line, type MapRow, recordUnrecognized, rowsF
 const DAY_MS = 86400000;
 // Délai interne paiement → colis reçu (brief produit du 3 nov. 2026), pour pré-remplir la date.
 const TRANSIT_DAYS = 15;
-const SYSTEMS = ["robinet", "douche", "sous-evier"] as const;
+const SYSTEMS = ["robinet", "douche", "sous-evier", "gourde"] as const;
+// Systèmes connus des apps qui n'envoient pas encore leur liste (avant la gourde).
+const LEGACY_SYSTEMS: readonly string[] = ["robinet", "douche", "sous-evier"];
+
+/** Systèmes que l'app sait afficher (body.systems), sans quoi ceux d'avant la gourde. */
+export function clientSystems(body: Record<string, any>): string[] {
+  const list = Array.isArray(body.systems) ? body.systems.map(String).filter((s: string) => SYSTEMS.includes(s as any)) : [];
+  return list.length ? list : [...LEGACY_SYSTEMS];
+}
 
 export type FilterProposal = {
   contractId: string;
@@ -72,7 +80,7 @@ async function suggestedDate(supabase: SupabaseClient, userId: string, sub: any,
 }
 
 /** Filtres à créer (lignes d'abonnement sans filtre lié) et filtres liés à un abonnement résilié. */
-export async function checkFilters(supabase: SupabaseClient, userId: string) {
+export async function checkFilters(supabase: SupabaseClient, userId: string, systems: string[] = [...LEGACY_SYSTEMS]) {
   const [{ data: subs }, { data: linked }, { data: dismissed }] = await Promise.all([
     supabase.from("subscriptions_cache")
       .select("appstle_subscription_id, user_id, status, frequency_value, frequency_unit, next_billing_date, contract_details_json")
@@ -103,7 +111,7 @@ export async function checkFilters(supabase: SupabaseClient, userId: string) {
     for (const line of linesOf(sub)) {
       for (const m of rowsFor(mapRows, line)) {
         const contractId = String(sub.appstle_subscription_id);
-        if (handled.has(key(contractId, line.variantId, m.system))) continue;
+        if (!systems.includes(m.system) || handled.has(key(contractId, line.variantId, m.system))) continue;
         const cartridges = Number(m.cartridges_per_delivery);
         proposals.push({
           contractId,

@@ -731,6 +731,7 @@
       "robinet": "Robinet",
       "douche": "Douche",
       "sous-evier": "Sous-évier",
+      "gourde": "Gourde",
       "autre": "Filtre",
       "installed": "Installé",
       "add": "Ajouter"
@@ -810,7 +811,8 @@
       "names": {
         "robinet": "Filtre robinet",
         "douche": "Filtre douche",
-        "sous-evier": "Filtre sous-évier"
+        "sous-evier": "Filtre sous-évier",
+        "gourde": "Gourde filtrante"
       },
       "abo": "ABO",
       "aboA11y": "Lié à votre abonnement",

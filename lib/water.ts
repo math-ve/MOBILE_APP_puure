@@ -4,7 +4,8 @@ import { track } from './analytics'
 // Filtres et cartouches du client (écran « Mon eau ») : lecture, calculs et
 // actions. Repris de l'ancien onglet Filtres pour que la logique ne change pas.
 
-export type FilterType = 'robinet' | 'douche' | 'sous-evier'
+export const FILTER_TYPES = ['robinet', 'douche', 'sous-evier', 'gourde'] as const
+export type FilterType = typeof FILTER_TYPES[number]
 
 export type WaterFilter = {
   id: string

@@ -8,7 +8,7 @@ import { FieldLabel } from '../components/ds/Field'
 import PillButton from '../components/ds/PillButton'
 import Sheet from '../components/ds/Sheet'
 import Glyph from '../components/ds/Glyph'
-import { SYSTEMS } from '../components/water/SystemsRow'
+import { SYSTEMS, SystemImage } from '../components/water/SystemsRow'
 import AboPill from '../components/water/AboPill'
 import { getPendingProposals, markProposalDone, postponeProposals } from '../lib/filterSync'
 import { FilterProposal, subscriptionApi } from '../lib/subscriptionApi'
@@ -142,7 +142,7 @@ export default function FilterSyncScreen() {
       <Animated.View style={{ gap: 22, opacity: fade }}>
         <View style={styles.head}>
           {steps.length > 1 ? <Text style={styles.step}>{t('water:sync.step', { index: index + 1, total: steps.length })}</Text> : null}
-          {system ? <Image source={system.image} style={styles.image} resizeMode="cover" /> : null}
+          {system ? <SystemImage image={system.image} style={styles.image} /> : null}
           <View style={styles.titleRow}>
             <Text style={styles.title} accessibilityRole="header">{t(`water:sync.names.${step.system}`)}</Text>
             <AboPill />

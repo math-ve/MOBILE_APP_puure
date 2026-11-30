@@ -15,7 +15,7 @@ import {
   appstle, fetchBillingAttempts, getShopifyCustomerId, paymentFailureFrom,
   syncUserSubscriptions, userOwnsContract,
 } from "../_shared/appstle.ts";
-import { checkFilters, dismissFilter, resolveOrphan, setupFilter } from "./filters.ts";
+import { checkFilters, clientSystems, dismissFilter, resolveOrphan, setupFilter } from "./filters.ts";
 import {
   logEvents, OFFERS, portalSubs, setBillingDate, validBillingDate, validFeedback, withRetry,
 } from "./portal.ts";
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     // Filtres à créer depuis les abonnements / liés à un abonnement résilié.
     if (action === "filters-check") {
       await resync(user.id);
-      return json(await checkFilters(supabase, user.id));
+      return json(await checkFilters(supabase, user.id, clientSystems(body)));
     }
     if (action === "filters-orphan") {
       const r = await resolveOrphan(supabase, user.id, body);

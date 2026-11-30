@@ -731,6 +731,7 @@
       "robinet": "Wasserhahn",
       "douche": "Dusche",
       "sous-evier": "Untertisch",
+      "gourde": "Flasche",
       "autre": "Filter",
       "installed": "Installiert",
       "add": "Hinzufügen"
@@ -810,7 +811,8 @@
       "names": {
         "robinet": "Wasserhahnfilter",
         "douche": "Duschfilter",
-        "sous-evier": "Untertischfilter"
+        "sous-evier": "Untertischfilter",
+        "gourde": "Filterflasche"
       },
       "abo": "ABO",
       "aboA11y": "Mit Ihrem Abo verknüpft",

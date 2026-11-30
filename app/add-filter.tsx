@@ -9,7 +9,7 @@ import { Field, FieldLabel } from '../components/ds/Field'
 import PillButton from '../components/ds/PillButton'
 import Sheet from '../components/ds/Sheet'
 import Glyph from '../components/ds/Glyph'
-import { SYSTEMS } from '../components/water/SystemsRow'
+import { SYSTEMS, SystemImage } from '../components/water/SystemsRow'
 import { addFilter, FilterType } from '../lib/water'
 import { supabase } from '../lib/supabase'
 import i18n from '../lib/i18n'
@@ -32,7 +32,9 @@ export default function AddFilterScreen() {
   const [userId, setUserId] = useState<string | null>(null)
   // Image carrée en points (voir SystemsRow : aspectRatio s'étire sur iPhone).
   const [typesWidth, setTypesWidth] = useState(0)
-  const typeSide = typesWidth > 0 ? Math.floor((typesWidth - 16) / 3) : 0
+  // Deux colonnes : les quatre systèmes sur deux lignes, images moins hautes que larges.
+  const typeWidth = typesWidth > 0 ? Math.floor((typesWidth - 8) / 2) : 0
+  const typeSide = Math.round(typeWidth * 0.6)
 
   useEffect(() => { supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null)) }, [])
 
@@ -81,9 +83,9 @@ export default function AddFilterScreen() {
                 onPress={() => setType(s.type)}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
-                style={[styles.typeCard, on && styles.typeCardOn]}
+                style={[styles.typeCard, { width: typeWidth }, on && styles.typeCardOn]}
               >
-                <Image source={s.image} style={[styles.typeImage, { height: typeSide }]} resizeMode="cover" />
+                <SystemImage image={s.image} style={[styles.typeImage, { height: typeSide }]} />
                 <Text style={styles.typeLabel}>{t(`water:systems.${s.type}`)}</Text>
                 {on && (
                   <View style={styles.check}>
@@ -128,8 +130,8 @@ export default function AddFilterScreen() {
 }
 
 const styles = StyleSheet.create({
-  types: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  typeCard: { flex: 1, minWidth: 0, borderRadius: 20, borderWidth: 1, borderColor: ds.line, backgroundColor: ds.raised, overflow: 'hidden' },
+  types: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 },
+  typeCard: { borderRadius: 20, borderWidth: 1, borderColor: ds.line, backgroundColor: ds.raised, overflow: 'hidden' },
   typeCardOn: { borderWidth: 2, borderColor: ds.blue },
   typeImage: { width: '100%' },
   typeLabel: { paddingVertical: 10, paddingHorizontal: 12, fontFamily: typography.fontFamily.medium, fontSize: 15, color: ds.ink, textAlign: 'center' },

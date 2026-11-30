@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { track } from './analytics'
+import { FILTER_TYPES, type FilterType } from './water'
 
 // Client de l'Edge Function subscription-api : toutes les actions d'abonnement
 // passent par là (jeton de session envoyé, propriété du contrat vérifiée côté serveur).
@@ -30,7 +31,7 @@ export type SubscriptionDetail = {
 export type FilterProposal = {
   contractId: string
   variantId: string
-  system: 'robinet' | 'douche' | 'sous-evier'
+  system: FilterType
   productTitle: string
   cartridgesPerDelivery: number
   frequency: { value: number; unit: string }
@@ -113,7 +114,8 @@ export const subscriptionApi = {
   events: (payload: Record<string, unknown>) => call('events', payload),
 
   // Filtres créés depuis les abonnements
-  filtersCheck: () => call<{ proposals: FilterProposal[]; orphans: OrphanFilter[] }>('filters-check'),
+  // systems : le serveur ne propose que les systèmes que cette version sait afficher.
+  filtersCheck: () => call<{ proposals: FilterProposal[]; orphans: OrphanFilter[] }>('filters-check', { systems: FILTER_TYPES }),
   setupFilter: (p: FilterProposal, installedAt: string, name: string) =>
     call<{ success: boolean; filterId: string; lifespanDays: number }>('filters-setup', {
       contractId: p.contractId, variantId: p.variantId, system: p.system, installedAt, name,

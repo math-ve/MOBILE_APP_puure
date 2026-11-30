@@ -731,6 +731,7 @@
       "robinet": "Tap",
       "douche": "Shower",
       "sous-evier": "Under-sink",
+      "gourde": "Bottle",
       "autre": "Filter",
       "installed": "Installed",
       "add": "Add"
@@ -810,7 +811,8 @@
       "names": {
         "robinet": "Tap filter",
         "douche": "Shower filter",
-        "sous-evier": "Under-sink filter"
+        "sous-evier": "Under-sink filter",
+        "gourde": "Filter bottle"
       },
       "abo": "SUB",
       "aboA11y": "Linked to your subscription",
